@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch. 4 — Structural Patterns — Design Patterns for Dummies</title>
+<meta name="description" content="Adapter, Bridge, Composite, Decorator, Facade, Flyweight, and Proxy in TypeScript and Python, with plain-English breakdowns, pros and cons.">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/foundations">1 · Foundations</a>
+      <a href="/principles">2 · Principles</a>
+      <a href="/creational">3 · Creational</a>
+      <a href="/structural" class="active">4 · Structural</a>
+      <a href="/behavioral">5 · Behavioral</a>
+      <a href="/data-intensive">6 · Data</a>
+      <a href="/projects">7 · Projects</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Chapter 4 · Weeks 8–11</div>
+  <h1>Structural Patterns</h1>
+  <p class="lede">Seven patterns about <strong>composing objects into larger structures</strong> — wrapping, bridging, nesting, and sharing — so the structure can grow without the pieces gripping each other too tightly. Four of them (Adapter, Decorator, Proxy, Facade) are "wrap an object" patterns that differ only in <em>why</em> they wrap; keep that question in front of you all chapter.</p>
+
+  <div class="toc">
+    <div class="title">In this chapter</div>
+    <ol>
+      <li><a href="#adapter">Adapter</a></li>
+      <li><a href="#facade">Facade</a></li>
+      <li><a href="#decorator">Decorator</a></li>
+      <li><a href="#composite">Composite</a></li>
+      <li><a href="#bridge">Bridge</a></li>
+      <li><a href="#proxy">Proxy</a></li>
+      <li><a href="#flyweight">Flyweight</a></li>
+      <li><a href="#wrappers">The four wrappers, side by side</a></li>
+    </ol>
+  </div>
+
+  <h2 id="adapter">1. Adapter</h2>
+  <div class="pattern-meta"><span class="tag">Structural</span><span class="tag freq-high">Use constantly</span><span class="tag">a.k.a. Wrapper</span></div>
+  <p class="intent">Convert the interface of an existing class into the interface clients expect, so classes with incompatible interfaces can work together.</p>
+  <p><strong>Problem.</strong> Your code is written against <code>Storage</code> (from <a href="/foundations#interfaces">Chapter 1</a>). The company adopts a vendor SDK whose client speaks <code>putObject(bucket, key, bytes)</code>. Neither side can change: you don't own the SDK, and rewriting your code against the SDK would weld you to this vendor.</p>
+  <p><strong>Solution.</strong> A small class that implements <em>your</em> interface and translates each call into the vendor's dialect.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">// Their interface (can't change it):
+class VendorBlobClient {
+  putObject(bucket: string, key: string, bytes: Uint8Array): Promise&lt;void&gt; { … }
+  getObject(bucket: string, key: string): Promise&lt;Uint8Array | undefined&gt; { … }
+}
+
+// The adapter: implements YOUR interface, wraps THEIR object
+class VendorStorageAdapter implements Storage {
+  constructor(private client: VendorBlobClient, private bucket: string) {}
+
+  async save(key: string, value: string) {
+    await this.client.putObject(this.bucket, key, new TextEncoder().encode(value));
+  }
+  async load(key: string) {
+    const bytes = await this.client.getObject(this.bucket, key);
+    return bytes ? new TextDecoder().decode(bytes) : null;
+  }
+}
+// Every consumer of Storage works unchanged; the vendor never leaks past this file.</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class VendorStorageAdapter:            # satisfies the Storage Protocol
+    def __init__(self, client: VendorBlobClient, bucket: str):
+        self._client, self._bucket = client, bucket
+
+    def save(self, key: str, value: str) -> None:
+        self._client.put_object(self._bucket, key, value.encode())
+
+    def load(self, key: str) -> str | None:
+        data = self._client.get_object(self._bucket, key)
+        return data.decode() if data else None</code></pre>
+  <p>The strategic payoff is bigger than the mechanism: adapters are how you keep third-party code at the <em>edges</em> of your system. Your core defines interfaces (<a href="/principles#dip">DIP</a>); adapters at the boundary translate. That architecture has a name — <em>ports and adapters</em> (hexagonal) — and you'll meet it again in the capstone.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>It's the travel plug. Your laptop's plug (your interface) and the wall socket (their interface) both refuse to change, so a cheap dumb object in between translates shapes. Crucially, the adapter adds no new features — electricity in, electricity out — it only translates. If it starts adding behavior, it's becoming a Decorator.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Integrates unchangeable code (vendors, legacy) cleanly (SRP: translation lives in one file)</li>
+      <li>Swapping vendors = writing one new adapter</li>
+      <li>Makes third-party APIs mockable via your own interface</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Another layer of indirection to step through when debugging</li>
+      <li>Mismatched semantics (sync/async, error models) can't always be papered over politely</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 7 (first half) · Dive Into DP: Adapter · GoF p. 139.</p></div>
+
+  <h2 id="facade">2. Facade</h2>
+  <div class="pattern-meta"><span class="tag">Structural</span><span class="tag freq-high">Use constantly</span></div>
+  <p class="intent">Provide one simplified interface to a complex subsystem.</p>
+  <p><strong>Problem.</strong> Converting a video takes six calls across four library classes in the right order with the right flags. Every caller must know that choreography; the subsystem's complexity bleeds into the whole codebase.</p>
+  <p><strong>Solution.</strong> One class with the two or three methods callers actually want, hiding the choreography. Unlike Adapter, there's no target interface to match — you're just simplifying.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">class VideoConverterFacade {
+  // hides: CodecRegistry, Demuxer, FrameScaler, Muxer, and their ordering rules
+  async convert(path: string, format: "mp4" | "webm"): Promise&lt;Buffer&gt; {
+    const codec  = CodecRegistry.detect(path);
+    const frames = new Demuxer(codec).read(path);
+    const scaled = new FrameScaler(frames).fit(1920, 1080);
+    return new Muxer(format).write(scaled);
+  }
+}
+// callers: await new VideoConverterFacade().convert("clip.mov", "mp4");</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class VideoConverter:
+    def convert(self, path: str, format: str) -> bytes:
+        codec = CodecRegistry.detect(path)
+        frames = Demuxer(codec).read(path)
+        return Muxer(format).write(FrameScaler(frames).fit(1920, 1080))</code></pre>
+  <p>The subsystem stays fully accessible for power users — a facade is a convenience entrance, not a wall. Every API-client wrapper module you've ever written (<code>api.getUser(id)</code> hiding fetch, headers, auth refresh, retries, JSON parsing) was a facade. Requests-vs-urllib in Python is a facade success story at ecosystem scale.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A hotel concierge. Behind the desk: kitchens, housekeeping, maintenance, a phone tree of vendors. You say "theater tickets for two" and one person handles the maze. You <em>could</em> call the box office yourself — the concierge doesn't forbid it, just saves you from needing to know how.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Isolates callers from subsystem complexity and churn</li>
+      <li>Natural seam for testing (mock the facade, not six classes)</li>
+      <li>Cheap to add — it's just a class</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Can bloat into a god object that knows everything (watch its import list)</li>
+      <li>An undersized facade forces callers to bypass it, and now you have two APIs</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 7 (second half, plus the Principle of Least Knowledge) · Dive Into DP: Facade · GoF p. 185.</p></div>
+
+  <h2 id="decorator">3. Decorator</h2>
+  <div class="pattern-meta"><span class="tag">Structural</span><span class="tag freq-high">Use constantly</span><span class="tag">a.k.a. Wrapper</span></div>
+  <p class="intent">Attach additional responsibilities to an object dynamically, by wrapping it in an object with the <em>same interface</em>.</p>
+  <p><strong>Problem.</strong> You want caching on your storage. And logging. And metrics. Subclassing gives you the <a href="/principles#composition">N×M explosion</a> (<code>CachedLoggedStorage</code>, <code>LoggedMeteredStorage</code>…), and you can't change the mix at runtime.</p>
+  <p><strong>Solution.</strong> Each feature is a class that implements <code>Storage</code> <em>and wraps</em> a <code>Storage</code> — doing its bit, then delegating inward. Same interface in and out means decorators stack in any order, and callers can't tell a wrapped object from a bare one.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">class CachedStorage implements Storage {
+  private cache = new Map&lt;string, string&gt;();
+  constructor(private inner: Storage) {}          // wraps the same interface
+
+  async save(key: string, value: string) {
+    this.cache.set(key, value);
+    await this.inner.save(key, value);
+  }
+  async load(key: string) {
+    if (this.cache.has(key)) return this.cache.get(key)!;
+    const v = await this.inner.load(key);
+    if (v !== null) this.cache.set(key, v);
+    return v;
+  }
+}
+
+class LoggedStorage implements Storage {
+  constructor(private inner: Storage) {}
+  async save(key: string, value: string) {
+    console.time(`save ${key}`);
+    await this.inner.save(key, value);
+    console.timeEnd(`save ${key}`);
+  }
+  async load(key: string) { return this.inner.load(key); }
+}
+
+// Compose at runtime, like nesting dolls:
+const storage: Storage = new LoggedStorage(new CachedStorage(new FileStorage()));</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class CachedStorage:
+    def __init__(self, inner: Storage) -> None:
+        self._inner, self._cache = inner, {}
+
+    def save(self, key: str, value: str) -> None:
+        self._cache[key] = value
+        self._inner.save(key, value)
+
+    def load(self, key: str) -> str | None:
+        if key not in self._cache:
+            v = self._inner.load(key)
+            if v is not None:
+                self._cache[key] = v
+        return self._cache.get(key)
+
+storage: Storage = LoggedStorage(CachedStorage(FileStorage()))</code></pre>
+  <p>Note: Python's <code>@decorator</code> syntax is this pattern applied to functions — <code>@lru_cache</code> literally wraps a callable in a caching callable with the same signature. Node streams, Java's <code>BufferedReader(FileReader(…))</code>, and middleware-wrapped fetch clients are all this shape.</p>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>Higher-order components are decorators: <code>withAuth(withTheme(Profile))</code> takes a component, returns a component, adds behavior — same interface in and out, stack freely. The pitfalls you know from HOCs (deep wrappers are hard to debug, order sometimes matters) are exactly Decorator's cons.</p>
+  </div>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Getting dressed. You (the core object) put on a shirt, then a sweater, then a coat. Each layer adds one capability (warmth, rain-proofing) and passes everything else through — you can still wave, walk, and talk to anyone who could talk to un-coated you. Layers stack in any order and come off at runtime. Nobody needs a factory that manufactures fused shirt-sweater-coat organisms — which is what subclassing would demand.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Add/remove responsibilities at runtime, per instance</li>
+      <li>N features = N small classes, freely combinable (vs. N×M subclasses)</li>
+      <li>Each decorator has a single responsibility and tests in isolation</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Deep stacks are painful in stack traces and debuggers</li>
+      <li>Order can matter (cache-then-log ≠ log-then-cache) and nothing enforces it</li>
+      <li>Identity breaks: <code>wrapped !== original</code>, so <code>instanceof</code> and equality checks mislead</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 3 (the coffee shop — the best Decorator teaching example ever written) · Dive Into DP: Decorator · GoF p. 175.</p></div>
+
+  <h2 id="composite">4. Composite</h2>
+  <div class="pattern-meta"><span class="tag">Structural</span><span class="tag freq-high">Use often</span><span class="tag">a.k.a. Object Tree</span></div>
+  <p class="intent">Compose objects into tree structures, then treat individual objects and whole trees uniformly through one interface.</p>
+  <p><strong>Problem.</strong> Files live in folders; folders live in folders. You want <code>size()</code> to work on a file <em>and</em> on a folder-of-folders-of-files without callers writing recursive type checks everywhere.</p>
+  <p><strong>Solution.</strong> One interface for both. Leaves answer directly; containers answer by aggregating their children — the recursion lives inside the structure, not in every caller.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">interface FsNode {
+  name: string;
+  size(): number;
+}
+
+class File implements FsNode {                     // leaf
+  constructor(public name: string, private bytes: number) {}
+  size() { return this.bytes; }
+}
+
+class Folder implements FsNode {                   // composite
+  private children: FsNode[] = [];
+  constructor(public name: string) {}
+
+  add(child: FsNode) { this.children.push(child); return this; }
+  size(): number {                                 // recursion hidden here, once
+    return this.children.reduce((sum, c) =&gt; sum + c.size(), 0);
+  }
+}
+
+const root = new Folder("project")
+  .add(new File("readme.md", 1200))
+  .add(new Folder("src").add(new File("index.ts", 5400)));
+root.size(); // 6600 — caller can't tell tree from leaf, and shouldn't</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class File:
+    def __init__(self, name: str, size_bytes: int):
+        self.name, self._bytes = name, size_bytes
+    def size(self) -> int:
+        return self._bytes
+
+class Folder:
+    def __init__(self, name: str):
+        self.name, self._children = name, []
+    def add(self, child: "File | Folder") -> "Folder":
+        self._children.append(child)
+        return self
+    def size(self) -> int:
+        return sum(c.size() for c in self._children)</code></pre>
+  <p>Composite is everywhere something nests: the DOM, your React element tree, AST nodes, UI layout systems, org charts, GUI menus, expression trees (<code>(2 + 3) * 4</code>), permission groups. The design decision worth sweating: do child-management methods (<code>add</code>/<code>remove</code>) go on the shared interface (uniformity — but <code>file.add()</code> is nonsense) or only on <code>Folder</code> (safety — but callers must downcast)? GoF chooses uniformity; TS/Python culture usually chooses safety, as above.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A shipping box can hold products or other boxes, which hold more of either. Ask "what's this worth?" of a single product or of the whole pallet — same question, same answer format. Each box just asks its own contents and adds. Nobody at any level needs to know how deep the nesting goes.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Callers handle arbitrarily deep trees with zero recursion of their own</li>
+      <li>New node kinds slot in without touching existing code (OCP)</li>
+      <li>Fits genuinely hierarchical domains perfectly</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Interface gets lowest-common-denominator (the add/remove dilemma)</li>
+      <li>Over-general trees make constraints ("folders can't contain themselves") hard to enforce</li>
+      <li>Operations over trees multiply — which is Visitor's cue, in Chapter 5</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 9 (second half) · Dive Into DP: Composite · GoF p. 163.</p></div>
+
+  <h2 id="bridge">5. Bridge</h2>
+  <div class="pattern-meta"><span class="tag">Structural</span><span class="tag freq-med">Use sometimes</span></div>
+  <p class="intent">Decouple an abstraction from its implementation so the two can vary independently.</p>
+  <p><strong>Problem.</strong> Two axes of change in one hierarchy: shapes (circle, square) × renderers (SVG, canvas). Subclassing gives <code>SvgCircle</code>, <code>CanvasCircle</code>, <code>SvgSquare</code>… — the multiplication trap again, but now <em>both</em> axes are class hierarchies you own.</p>
+  <p><strong>Solution.</strong> Split into two hierarchies — the <em>abstraction</em> (what users talk to: shapes) holding a reference to the <em>implementation</em> (the low-level workhorse: renderers). The reference is the bridge. This is <a href="/principles#composition">composition-over-inheritance</a> applied to a whole hierarchy at once.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">// Implementation hierarchy: low-level drawing primitives
+interface Renderer {
+  circle(x: number, y: number, r: number): void;
+}
+class SvgRenderer implements Renderer {
+  circle(x: number, y: number, r: number) { emit(`&lt;circle cx="${x}" …/&gt;`); }
+}
+class CanvasRenderer implements Renderer {
+  circle(x: number, y: number, r: number) { ctx.arc(x, y, r, 0, 7); }
+}
+
+// Abstraction hierarchy: high-level concepts users manipulate
+abstract class Shape {
+  constructor(protected renderer: Renderer) {}    // ← the bridge
+  abstract draw(): void;
+}
+class Circle extends Shape {
+  constructor(renderer: Renderer, private x = 0, private y = 0, private r = 1) {
+    super(renderer);
+  }
+  draw() { this.renderer.circle(this.x, this.y, this.r); }
+}
+
+// 2 shapes + 2 renderers = 4 classes, any pairing at runtime:
+new Circle(new CanvasRenderer()).draw();</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class Shape(ABC):
+    def __init__(self, renderer: Renderer) -> None:
+        self.renderer = renderer            # the bridge
+    @abstractmethod
+    def draw(self) -> None: ...
+
+class Circle(Shape):
+    def __init__(self, renderer: Renderer, x=0, y=0, r=1):
+        super().__init__(renderer)
+        self.x, self.y, self.r = x, y, r
+    def draw(self) -> None:
+        self.renderer.circle(self.x, self.y, self.r)</code></pre>
+  <p>Litmus test: <em>can you name two independent reasons this hierarchy grows?</em> (New shapes; new render targets. New notification kinds; new delivery channels. New UI controls; new platforms.) If yes, bridge them now — untangling a fused hierarchy later is one of the more miserable refactors. Adapter vs. Bridge in one line: Adapter reconciles interfaces <em>after the fact</em> between code you don't both own; Bridge is <em>designed in up front</em> between two hierarchies you do own.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Remote controls and TVs. Any remote should drive any TV, so nobody manufactures a "Samsung-Sony-remote" per combination — there's a standard plug (the bridge) between them. Remotes evolve (buttons, voice) and TVs evolve (OLED, projectors) on independent schedules, and the plug means neither side cares.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Two axes evolve independently; N+M classes instead of N×M</li>
+      <li>Implementation swappable at runtime</li>
+      <li>Platform-specific detail hidden from high-level code</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Up-front design cost; overkill for a single axis of change</li>
+      <li>The implementation interface must be designed carefully — too narrow strangles abstractions, too wide leaks details</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Dive Into DP: Bridge (devices/remotes) · GoF p. 151. Head First covers it only in the appendix.</p></div>
+
+  <h2 id="proxy">6. Proxy</h2>
+  <div class="pattern-meta"><span class="tag">Structural</span><span class="tag freq-med">Use sometimes</span></div>
+  <p class="intent">Provide a stand-in for another object that controls access to it — same interface, plus gatekeeping.</p>
+  <p><strong>Problem.</strong> The real object is expensive (huge asset), remote (network service), or sensitive (needs access control) — but callers shouldn't have to know or care.</p>
+  <p><strong>Solution.</strong> A proxy implements the same interface and holds (or lazily creates) the real object, deciding on each call whether/when/how to forward. Flavors: <strong>virtual</strong> (lazy creation), <strong>protection</strong> (auth checks), <strong>remote</strong> (hides the network — every RPC stub ever), <strong>caching/logging</strong> (bookkeeping).</p>
+  <div><span class="code-label ts">TypeScript — virtual proxy</span></div>
+  <pre><code class="language-ts">interface Video { play(): void; }
+
+class RealVideo implements Video {
+  constructor(private path: string) { loadGigabytesFromDisk(path); } // expensive!
+  play() { /* … */ }
+}
+
+class LazyVideo implements Video {
+  private real: RealVideo | null = null;
+  constructor(private path: string) {}              // instant — nothing loaded
+
+  play() {
+    this.real ??= new RealVideo(this.path);        // pay only on first use
+    this.real.play();
+  }
+}
+// A playlist of 500 LazyVideos costs nothing until one is played.</code></pre>
+  <div><span class="code-label py">Python — protection proxy</span></div>
+  <pre><code class="language-python">class DocumentProxy:
+    def __init__(self, real: Document, user: User):
+        self._real, self._user = real, user
+
+    def read(self) -> str:
+        return self._real.read()
+
+    def write(self, text: str) -> None:
+        if "editor" not in self._user.roles:
+            raise PermissionError(f"{self._user.name} cannot write")
+        self._real.write(text)</code></pre>
+  <p>JavaScript bakes this in as <code>new Proxy(target, handler)</code> — traps on get/set — which is how MobX and Vue 3 implement reactivity: your state object is secretly a proxy that records reads and broadcasts writes. Python's <code>__getattr__</code> enables the same trick, and ORM lazy relations (<code>user.posts</code> triggering a query) are proxies you use daily.</p>
+  <p><strong>Proxy vs. Decorator</strong> — same wrapping shape, different intent: a decorator <em>adds behavior</em> and expects open-ended stacking; a proxy <em>controls access</em> (defer, deny, redirect) and usually manages its target's very existence.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A celebrity's assistant. Same channels as the celebrity — email, calls — so you interact identically. But the assistant decides what gets through, batches trivia, declines the sketchy stuff, and only interrupts the celebrity (creates the expensive object) when genuinely necessary. You may never know you weren't talking to the real person; that's the point.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Laziness, caching, access control without touching the real class or its callers (OCP)</li>
+      <li>Works even when the real object doesn't exist yet — or lives across a network</li>
+      <li>Lifecycle management (create/dispose) handled invisibly</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Hidden latency: an innocent property read may trigger I/O (the ORM N+1 problem is a proxy side effect)</li>
+      <li>Response times become unpredictable to callers</li>
+      <li>One more layer; identity checks (<code>===</code>) break as with Decorator</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 11 · Dive Into DP: Proxy · GoF p. 207.</p></div>
+
+  <h2 id="flyweight">7. Flyweight</h2>
+  <div class="pattern-meta"><span class="tag">Structural</span><span class="tag freq-low">Use rarely</span><span class="tag">a.k.a. Cache</span></div>
+  <p class="intent">Support huge numbers of fine-grained objects by sharing the state they have in common.</p>
+  <p><strong>Problem.</strong> A forest scene with a million trees at ~1KB each (mesh, texture, species data) blows the memory budget — yet most of that kilobyte is identical for every oak.</p>
+  <p><strong>Solution.</strong> Split state in two. <strong>Intrinsic</strong> (shared, immutable: species, mesh, texture) lives in a few flyweight objects handed out by a factory that caches them. <strong>Extrinsic</strong> (unique per tree: x, y, scale) stays outside and is passed in at call time.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">class TreeType {                                  // flyweight: intrinsic, immutable
+  constructor(
+    readonly species: string,
+    readonly mesh: Mesh,
+    readonly texture: Texture,
+  ) {}
+  render(x: number, y: number, scale: number) {   // extrinsic state arrives as args
+    drawMesh(this.mesh, this.texture, x, y, scale);
+  }
+}
+
+class TreeTypeFactory {
+  private static cache = new Map&lt;string, TreeType&gt;();
+  static get(species: string): TreeType {
+    if (!this.cache.has(species))
+      this.cache.set(species, new TreeType(species, loadMesh(species), loadTex(species)));
+    return this.cache.get(species)!;              // 1M trees, ~5 TreeType objects
+  }
+}
+
+type Tree = { x: number; y: number; scale: number; type: TreeType }; // 4 fields, tiny</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">from functools import lru_cache
+
+@lru_cache(maxsize=None)          # the factory-with-cache, in one decorator
+def tree_type(species: str) -> TreeType:
+    return TreeType(species, load_mesh(species), load_texture(species))
+
+@dataclass
+class Tree:
+    x: float
+    y: float
+    scale: float
+    type: TreeType                # shared reference, not a copy</code></pre>
+  <p>You've already benefited: Python interns small ints and strings (<code>"a" is "a"</code>), JS engines intern strings, and React's element pooling instincts are cousin ideas. The non-negotiable rule: <strong>shared state must be immutable</strong> — mutate one flyweight and a million trees change species at once.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A library doesn't print you a personal copy of every book — one shared copy on the shelf (intrinsic), and your personal bookmark and due-date slip (extrinsic) stay with you. Works only because nobody may write in the shared copy. It's an optimization, not an architecture: reach for it when the memory bill arrives, not before.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Dramatic memory savings when few shared configurations back many instances</li>
+      <li>Centralized immutable data is cache-friendly</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Code complexity: the intrinsic/extrinsic split infects every call site</li>
+      <li>Trades RAM for CPU (recomputing/passing context)</li>
+      <li>Pointless — and premature — without measured memory pressure</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Dive Into DP: Flyweight (the forest example above is its canonical one) · GoF p. 195.</p></div>
+
+  <h2 id="wrappers">8. The four wrappers, side by side</h2>
+  <p>All four wrap an object behind an interface. The <em>intent</em> — the reason for wrapping — is the entire difference, and interviews love this question:</p>
+  <table>
+    <tr><th>Pattern</th><th>Interface in vs. out</th><th>Why it wraps</th><th>One-liner</th></tr>
+    <tr><td><a href="#adapter">Adapter</a></td><td><strong>Changes</strong> the interface</td><td>Two incompatible sides must talk</td><td>Translate</td></tr>
+    <tr><td><a href="#decorator">Decorator</a></td><td>Keeps it</td><td>Add behavior, stackably</td><td>Augment</td></tr>
+    <tr><td><a href="#proxy">Proxy</a></td><td>Keeps it</td><td>Control access / defer / protect</td><td>Gatekeep</td></tr>
+    <tr><td><a href="#facade">Facade</a></td><td><strong>Invents a simpler</strong> one</td><td>Subsystem too messy to face directly</td><td>Simplify</td></tr>
+  </table>
+
+  <hr>
+  <h2>Chapter checkpoint</h2>
+  <ul>
+    <li>Recite the four-wrappers table from memory — it's the chapter in miniature.</li>
+    <li>What's the two-question test for Bridge? ("Can you name two independent reasons this hierarchy grows?")</li>
+    <li>Why must flyweight state be immutable? What bug happens otherwise?</li>
+    <li>Project tasks: in <a href="/projects#project-2">Componentry</a> — component tree as Composite, external libs behind Adapters, data layer wrapped in Cache/Log Decorators, render targets Bridged, heavy assets behind a virtual Proxy.</li>
+  </ul>
+
+  <div class="page-nav">
+    <a href="/creational"><span class="dir">Previous</span><br><span class="label">← Ch. 3 — Creational</span></a>
+    <a href="/behavioral"><span class="dir">Next</span><br><span class="label">Ch. 5 — Behavioral Patterns →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

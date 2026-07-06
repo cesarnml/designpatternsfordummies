@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch. 6 — Design in the Large — Design Patterns for Dummies</title>
+<meta name="description" content="A companion to Designing Data-Intensive Applications (2nd ed.): reliability, data models, storage engines, replication, transactions — and where the GoF patterns reappear at scale.">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/foundations">1 · Foundations</a>
+      <a href="/principles">2 · Principles</a>
+      <a href="/creational">3 · Creational</a>
+      <a href="/structural">4 · Structural</a>
+      <a href="/behavioral">5 · Behavioral</a>
+      <a href="/data-intensive" class="active">6 · Data</a>
+      <a href="/projects">7 · Projects</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Chapter 6 · Weeks 18–22</div>
+  <h1>Design in the Large</h1>
+  <p class="lede">Patterns taught you to design <strong>within</strong> a process: objects, seams, responsibilities. <em>Designing Data-Intensive Applications</em> teaches design <strong>across</strong> processes: what happens when your data outgrows one machine, one copy, one moment in time. This chapter is your reading companion for DDIA (2nd edition) — same two-voice treatment, much bigger objects.</p>
+
+  <div class="toc">
+    <div class="title">In this chapter</div>
+    <ol>
+      <li><a href="#three-words">Reliable, scalable, maintainable</a></li>
+      <li><a href="#data-models">Data models &amp; query languages</a></li>
+      <li><a href="#storage-encoding">Storage engines &amp; encoding</a></li>
+      <li><a href="#replication-partitioning">Replication &amp; partitioning</a></li>
+      <li><a href="#transactions">Transactions &amp; the trouble with distributed systems</a></li>
+      <li><a href="#patterns-at-scale">Where the patterns reappear at scale</a></li>
+    </ol>
+  </div>
+
+  <div class="callout read">
+    <div class="title">How to read this chapter</div>
+    <p>Unlike the pattern chapters, this one doesn't replace careful book reading — DDIA is too dense to summarize honestly. Each section here gives you the <strong>frame</strong> (what question the DDIA chapters answer and why you should care), the <strong>vocabulary</strong> you must exit with, and a <strong>hands-on experiment</strong> sized for one or two study days. Read the frame first, then the book, then build the experiment.</p>
+  </div>
+
+  <h2 id="three-words">1. Reliable, scalable, maintainable</h2>
+  <div class="pattern-meta"><span class="tag">DDIA ch. 1–2</span><span class="tag">Week 18</span></div>
+  <p class="intent">Before designing any data system, know precisely what you're promising: correct operation under faults (reliability), a plan for growth (scalability), and a codebase future engineers can change (maintainability).</p>
+  <p><strong>The frame.</strong> "The system should be fast and not go down" is not a requirement — it's a wish. DDIA's opening chapters turn wishes into measurable commitments. Three distinctions carry the whole book:</p>
+  <ul>
+    <li><strong>Fault vs. failure.</strong> A <em>fault</em> is one component misbehaving (a disk dies, a process crashes, a packet is lost). A <em>failure</em> is the system as a whole not delivering its service. Reliability engineering is the art of tolerating faults so they never become failures — you cannot prevent faults, only absorb them.</li>
+    <li><strong>Load parameters.</strong> "Scalable" is meaningless without saying <em>which load</em>: requests/second? read/write ratio? fan-out per write (Twitter's famous celebrity problem)? concurrent connections? Pick the parameters that actually stress <em>your</em> system before discussing growth.</li>
+    <li><strong>Percentiles, not averages.</strong> Mean latency hides the pain. If p50 is 20 ms but p99 is 2 s, one customer in a hundred is having a terrible time — and it's usually your highest-traffic customer, because they make the most requests and hit the slow tail most often.</li>
+  </ul>
+  <p><strong>The vocabulary to exit with:</strong> fault tolerance, hardware/software/human faults, latency vs. response time, head-of-line blocking, tail latency amplification, percentiles (p50/p95/p99/p999), SLA/SLO, elastic vs. manual scaling, operability.</p>
+  <p><strong>Tail latency amplification</strong> deserves its own paragraph because it explains why backend engineers obsess over p99: if rendering one page requires 20 backend calls, the page is as slow as the <em>slowest</em> of the 20. Even if only 1% of individual calls are slow, roughly 18% of page loads (1 − 0.99²⁰) hit at least one slow call. The tail wags the dog.</p>
+  <div><span class="code-label ts">TypeScript — the week's experiment: percentile metrics for Patternboard's pipeline</span></div>
+  <pre><code class="language-ts">class LatencyRecorder {
+  private samples: number[] = [];
+
+  async measure&lt;T&gt;(fn: () =&gt; Promise&lt;T&gt;): Promise&lt;T&gt; {
+    const start = performance.now();
+    try { return await fn(); }
+    finally { this.samples.push(performance.now() - start); }
+  }
+
+  percentile(p: number): number {
+    const sorted = [...this.samples].sort((a, b) =&gt; a - b);
+    return sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)] ?? 0;
+  }
+
+  report() {
+    return { n: this.samples.length, p50: this.percentile(50), p95: this.percentile(95), p99: this.percentile(99) };
+  }
+}
+
+// Fault injection: wrap any async dependency, make faults routine instead of rare
+const flaky = &lt;T&gt;(fn: () =&gt; Promise&lt;T&gt;, failRate = 0.05) =&gt; async (): Promise&lt;T&gt; =&gt; {
+  if (Math.random() &lt; failRate) throw new Error("injected fault");
+  return fn();
+};</code></pre>
+  <p>Wire the recorder around <a href="/projects#project-3">Patternboard</a>'s middleware pipeline (a <a href="/behavioral#chain-of-responsibility">Chain of Responsibility</a>, notice), inject 5% faults into its storage layer, and watch what retries do to your p99. That one afternoon teaches more about reliability than any diagram.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A restaurant isn't judged by its average night — it's judged by the Saturday the fryer broke. <em>Reliability</em> means the kitchen keeps serving when one appliance dies. <em>Scalability</em> means you know exactly what breaks first if twice as many customers walk in (it's not "everything," it's one specific station). <em>Maintainability</em> means a new cook can find the knives. And "on average, food arrives in 20 minutes" comforts nobody who waited an hour — which is why engineers measure the unluckiest 1% of customers, not the average one.</p>
+  </div>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>You've already lived tail latency: a page that fires 15 <code>fetch</code>es feels as slow as its slowest response — that's why waterfalls in the Network tab matter more than any single request. And you've done fault tolerance every time you wrote an error boundary or a retry in a query hook: the component (fault) fails, the app (system) doesn't. DDIA is the same instinct with databases instead of components.</p>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>DDIA (2nd ed.) ch. 1 (trade-offs) &amp; ch. 2 (nonfunctional requirements — the percentile discussion is the keeper). Site: re-skim <a href="/principles#judgment">Ch. 2's judgment section</a>; the "measure before abstracting" rule scales up unchanged.</p></div>
+
+  <h2 id="data-models">2. Data models &amp; query languages</h2>
+  <div class="pattern-meta"><span class="tag">DDIA ch. 3</span><span class="tag">Week 19</span></div>
+  <p class="intent">The data model is the deepest design decision in any system: it shapes not just the code, but how you're able to <em>think</em> about the problem.</p>
+  <p><strong>The frame.</strong> Every layer of a system is a data model wrapped around a lower one: your domain objects, over JSON/tables, over bytes, over magnetic charge. DDIA ch. 3 is about the middle layer — the three families that survived forty years of database wars:</p>
+  <table>
+    <tr><th>Model</th><th>Shines when</th><th>Struggles when</th><th>You know it from</th></tr>
+    <tr><td><strong>Relational</strong> (Postgres, MySQL)</td><td>Data has many-to-many relationships; you'll query it in ways you haven't predicted; consistency matters</td><td>Deeply nested one-to-many documents; impedance mismatch with objects</td><td>Every ORM you've side-eyed</td></tr>
+    <tr><td><strong>Document</strong> (Mongo, JSONB)</td><td>Data is a self-contained tree loaded all at once; schema flexibility is genuinely needed</td><td>Joins across documents; many-to-many; enforcing structure later</td><td>Your component props: a tree you always render whole</td></tr>
+    <tr><td><strong>Graph</strong> (Neo4j, SPARQL)</td><td>Anything-to-anything connections dominate: social graphs, recommendations, dependency analysis</td><td>Simple tabular workloads (overkill)</td><td>Your <code>node_modules</code> resolver walks one daily</td></tr>
+  </table>
+  <p><strong>The vocabulary to exit with:</strong> normalization vs. denormalization, object-relational impedance mismatch, schema-on-write vs. schema-on-read, one-to-many vs. many-to-many, locality, declarative vs. imperative queries.</p>
+  <p>Two ideas to hold onto. First, <strong>normalization is DRY for data</strong>: store each fact once, reference it by ID, and an update touches one row — denormalize (copy facts into documents) and reads get faster while updates become a consistency chore. It's the same trade you make when you decide whether a React component receives derived data or computes it. Second, <strong>schema-on-read vs. schema-on-write</strong> is exactly TypeScript vs. runtime validation: a relational schema is the type checker (nothing malformed gets <em>in</em>); a document store is <code>any</code> plus a <code>zod</code> parse at every read site. Neither is "no schema" — the schema just lives in a different place, enforced at a different time.</p>
+  <div><span class="code-label ts">TypeScript — the same fact, three shapes (the week's experiment, sketched)</span></div>
+  <pre><code class="language-ts">// Relational: normalized — the board–card–assignee links live in join-friendly rows
+type CardRow     = { id: string; boardId: string; title: string };
+type AssigneeRow = { cardId: string; userId: string };            // many-to-many
+
+// Document: denormalized — the whole board loads as one tree, assignees embedded
+type BoardDoc = {
+  id: string;
+  cards: { id: string; title: string; assignees: { id: string; name: string }[] }[];
+};  // fast to read whole; renaming a user means touching every card they're on
+
+// Graph: everything is a vertex or an edge; "who collaborates with whom?" is a traversal
+type Vertex = { id: string; label: "user" | "card" | "board" };
+type Edge   = { from: string; to: string; label: "assigned_to" | "belongs_to" };</code></pre>
+  <p>The experiment: model Patternboard's data all three ways, then write the trade-off memo — which queries got easy, which got awful, in each. The memo matters more than the code.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Imagine keeping records of your friends' addresses. One notebook page per friend with everything written on it — easy to read one friend, but when a street gets renamed you're hunting through every page (that's documents). Or: one page listing streets, one listing people, with numbers cross-referencing them — renaming a street is one fix, but reading one friend's full info means flipping between pages (that's relational). Or: a corkboard with photos and strings connecting them — perfect for "who knows whom through whom?" (that's a graph). None is best; it depends on whether you mostly read pages, fix facts, or follow strings.</p>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>DDIA ch. 3. The history section (hierarchical → relational → NoSQL → convergence) reads like a thriller if you accept that the same two ideas keep re-fighting.</p></div>
+
+  <h2 id="storage-encoding">3. Storage engines &amp; encoding</h2>
+  <div class="pattern-meta"><span class="tag">DDIA ch. 4–5</span><span class="tag">Week 20</span></div>
+  <p class="intent">Know what your database does when you hand it a write — because every index, every schema migration, and every "why is this query slow?" traces back to two data structures and a handful of byte formats.</p>
+  <p><strong>The frame, part 1 — storage.</strong> Nearly every serious database is built on one of two ideas:</p>
+  <ul>
+    <li><strong>B-trees</strong> (Postgres, MySQL): keep data sorted in fixed-size pages on disk, update in place. Predictable reads, battle-tested, the default for good reason.</li>
+    <li><strong>LSM-trees</strong> (RocksDB, Cassandra, LevelDB): never update in place — append writes to a log, keep a sorted in-memory buffer, periodically flush and <em>compact</em> sorted files in the background. Spectacular write throughput; reads pay a small tax checking multiple files.</li>
+  </ul>
+  <p>The unifying insight: <strong>appending to a log is the fastest thing a disk can do</strong>, so high-write systems arrange their lives around append-only logs plus background reorganization. Hold that thought — the log returns in §4 (replication), §6 (Command at scale), and basically everywhere in distributed systems.</p>
+  <p><strong>The frame, part 2 — encoding.</strong> Data crossing any boundary (disk, network, service-to-service) must be encoded into bytes, and the two sides of the boundary <em>will</em> be running different versions of your code someday. That's the real topic of DDIA ch. 5 — not "JSON vs. Protobuf" as a taste test, but <strong>schema evolution</strong>: can old code read new data (forward compatibility)? Can new code read old data (backward compatibility)? Rolling deploys make both mandatory at once.</p>
+  <p><strong>The vocabulary to exit with:</strong> log, index (the trade: faster reads, slower writes), SSTable, memtable, compaction, write amplification, page, B-tree branching factor, JSON/MessagePack/Protobuf/Avro, schema evolution, backward/forward compatibility.</p>
+  <div><span class="code-label py">Python — the week's experiment: a toy log-structured KV store (the most fun build of the course)</span></div>
+  <pre><code class="language-python">import json, os
+
+class TinyKV:
+    """Append-only log + in-memory hash index — Bitcask in 30 lines."""
+
+    def __init__(self, path: str) -> None:
+        self.path, self.index = path, {}          # key -> byte offset of latest value
+        if os.path.exists(path):
+            self._rebuild_index()
+
+    def set(self, key: str, value: dict) -> None:
+        with open(self.path, "a") as f:
+            offset = f.tell()
+            f.write(json.dumps({"k": key, "v": value}) + "\n")
+        self.index[key] = offset                  # newest write wins — old ones are garbage
+
+    def get(self, key: str) -> dict | None:
+        if key not in self.index:
+            return None
+        with open(self.path) as f:
+            f.seek(self.index[key])               # one seek, one read — that's the index's job
+            return json.loads(f.readline())["v"]
+
+    def compact(self) -> None:
+        """Rewrite the log keeping only each key's latest value; swap files atomically."""
+        live = {k: self.get(k) for k in self.index}
+        tmp = self.path + ".tmp"
+        with open(tmp, "w") as f:
+            for k, v in live.items():
+                f.write(json.dumps({"k": k, "v": v}) + "\n")
+        os.replace(tmp, self.path)                # atomic on POSIX — no torn state
+        self._rebuild_index()
+
+    def _rebuild_index(self) -> None:
+        self.index.clear()
+        with open(self.path) as f:
+            while line := f.readline():
+                self.index[json.loads(line)["k"]] = f.tell() - len(line)</code></pre>
+  <p>Build it, benchmark <code>set()</code> against a "rewrite the whole JSON file" baseline, then kill the process mid-write and see what recovery looks like. Every piece of this toy — the log, the index, compaction, the atomic swap — exists, industrial-strength, inside the real engines.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A journal vs. a binder. The binder (B-tree) keeps everything filed in order — finding things is quick, but filing means finding the right page and squeezing the update in. The journal (LSM/log) just writes today's entry at the end — blazingly fast — and once a month you sit down and recopy the keepers into a fresh journal, dropping the outdated entries (compaction). And the encoding chapter, in one line: when you write notes someone else reads later, both of you need to survive the other having a newer edition of the notation guide.</p>
+  </div>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>You already do schema evolution — you just call it "not breaking the API for old clients." A user's stale browser tab running last week's bundle, talking to today's backend, is forward compatibility in production. And an append-only log where "the latest entry wins" should feel suspiciously like a Redux action log or event sourcing: state as the fold of an immutable history.</p>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>DDIA ch. 4 (storage) &amp; ch. 5 (encoding). The Bitcask/SSTable/LSM progression in ch. 4 is the best-written technical explanation in the book.</p></div>
+
+  <h2 id="replication-partitioning">4. Replication &amp; partitioning</h2>
+  <div class="pattern-meta"><span class="tag">DDIA ch. 6–7</span><span class="tag">Week 21</span></div>
+  <p class="intent">Once data lives on more than one machine — for fault tolerance, latency, or sheer size — you inherit a new class of problem: the copies disagree, and physics says they must, at least briefly.</p>
+  <p><strong>The frame — replication</strong> (same data, many machines). The mainstream design is <strong>leader-based</strong>: writes go to one leader, which appends them to a <em>replication log</em> (there's the log again); followers replay the log and serve reads. Almost always the replication is <em>asynchronous</em> — the leader confirms your write before every follower has it — which buys availability and speed at the price of <strong>replication lag</strong>: a follower can serve you the past. Three famous anomalies follow, each with a named guarantee that fixes it:</p>
+  <ul>
+    <li>You post a comment, refresh, and it's gone — your read hit a stale follower. Fix: <strong>read-your-writes</strong> consistency (route a user's reads to the leader briefly after they write).</li>
+    <li>You refresh twice and time runs <em>backwards</em> — second read hit a more-lagged follower. Fix: <strong>monotonic reads</strong> (pin a user to one replica).</li>
+    <li>An answer appears before its question — cross-partition lag reordered cause and effect. Fix: <strong>consistent prefix reads</strong>.</li>
+  </ul>
+  <p>Multi-leader and leaderless designs (DynamoDB-style quorums, CRDTs for conflict merging) trade the single-leader bottleneck for the harder problem of <strong>write conflicts</strong> — read those sections as "what it costs to not have a single source of truth."</p>
+  <p><strong>The frame — partitioning</strong> (different data, many machines; a.k.a. sharding). When one machine can't hold or serve the dataset, you split by key. Two strategies: <strong>key ranges</strong> (great for range scans; risks hot spots — all today's writes land on the "2026-07" partition) and <strong>hash of key</strong> (spreads load evenly; murders range queries). Secondary indexes must be partitioned too — local indexes make writes cheap and reads scatter-gather; global indexes do the reverse. And <strong>rebalancing</strong> (moving partitions when nodes join or leave) is why consistent hashing exists.</p>
+  <p><strong>The vocabulary to exit with:</strong> leader/follower, replication log, sync vs. async replication, replication lag, eventual consistency, read-your-writes, monotonic reads, failover, split brain, partition/shard, hot spot, skew, scatter-gather, rebalancing, request routing.</p>
+  <p>The week's experiment: two Python processes and a shared append-only log file — one leader accepting writes, one follower replaying the log on a delay. Write, then immediately read from the follower, and watch yourself get served the past. Then implement read-your-writes by remembering the log offset of your last write and refusing follower answers below it. Congratulations: you now understand more about consistency than most people who argue about it online.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Replication is a rumor mill with an official source: the leader knows the truth first, and everyone else hears it a moment later. Usually the moment is milliseconds and nobody notices; under load it stretches, and you can ask two people the same question and get answers from different points in time. The named guarantees are just etiquette rules for the rumor mill — "never tell someone something older than what you already told them." Partitioning is simpler: the phone book got too heavy, so you tore it into A–F, G–M, N–Z and gave each volume to a different clerk. Now pray everyone's last name doesn't start with S.</p>
+  </div>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>You have shipped replication lag to production. Optimistic updates in React Query/SWR — show the write locally, reconcile when the server confirms — are you playing leader while the server catches up; a rollback on error is conflict resolution. Stale-while-revalidate <em>is</em> eventual consistency as a caching strategy. The new vocabulary just names which staleness you're willing to show, and to whom.</p>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>DDIA ch. 6 (replication) &amp; ch. 7 (partitioning). Don't skip the multi-leader conflict section — it's the best argument you'll read for keeping systems single-leader as long as possible.</p></div>
+
+  <h2 id="transactions">5. Transactions &amp; the trouble with distributed systems</h2>
+  <div class="pattern-meta"><span class="tag">DDIA ch. 8–9</span><span class="tag">Week 22</span></div>
+  <p class="intent">Transactions are the database's gift to your sanity: they let you pretend concurrency and crashes don't exist. Distributed systems are where that pretense goes to die.</p>
+  <p><strong>The frame — transactions.</strong> ACID's honest core is two letters. <strong>Atomicity</strong>: a multi-step write either fully happens or fully doesn't — no torn halves after a crash (it's really "abortability"). <strong>Isolation</strong>: concurrent transactions can't see each other's half-finished work. The dirty secret DDIA exposes: almost no database gives you full isolation (<em>serializability</em>) by default, because it's expensive. Instead you get weaker levels — read committed, snapshot isolation — each permitting specific, named race conditions:</p>
+  <table>
+    <tr><th>Anomaly</th><th>The one-liner</th><th>Blocked by</th></tr>
+    <tr><td>Dirty read</td><td>Seeing someone's uncommitted write</td><td>Read committed</td></tr>
+    <tr><td>Read skew</td><td>A report reads table A before, table B after, someone's transaction — a view of the DB that never existed</td><td>Snapshot isolation</td></tr>
+    <tr><td>Lost update</td><td>Two read-modify-writes interleave; one counter increment vanishes</td><td>Atomic ops, <code>SELECT … FOR UPDATE</code></td></tr>
+    <tr><td>Write skew</td><td>Two transactions each check a condition, then write; both checks pass, together they break the rule (two doctors both leave on-call)</td><td>True serializability only</td></tr>
+  </table>
+  <p><strong>The frame — the trouble.</strong> Chapter 9 is the cold plunge: in a distributed system, networks lose and delay messages arbitrarily, clocks drift and jump (never compare timestamps from two machines to order events), and a process can pause mid-operation for seconds (GC, VM migration) without knowing it. The devastating consequence: <strong>when a node doesn't respond, you cannot distinguish "it crashed" from "it's slow" from "the network ate my packet."</strong> Every design in the field — timeouts, quorums, leases, fencing tokens, consensus — is a workaround for that one epistemological hole.</p>
+  <p><strong>The vocabulary to exit with:</strong> ACID, atomicity-as-abortability, isolation levels, dirty read, read skew, lost update, write skew, phantom, serializability, two-phase locking, SSI, unbounded network delay, clock skew, monotonic vs. time-of-day clocks, process pause, fencing token, quorum, consensus, linearizability.</p>
+  <div class="callout warn">
+    <div class="title">The takeaway that changes your code on Monday</div>
+    <p>Your database's default isolation level almost certainly permits lost updates and write skew. Any read-modify-write in your backend — load a row, tweak it in app code, save it — is a race unless you use an atomic operation (<code>UPDATE … SET n = n + 1</code>), an explicit lock, or a compare-and-set. Check the default. It's probably read committed. Now you know what that sentence means, and what it doesn't promise.</p>
+  </div>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A transaction is the database promising: "do these five things as one thing — if we're interrupted, it'll be as if we never started." Isolation levels are how much the promise covers when many people edit at once, and the fine print matters: the standard setting stops you from reading someone's half-finished work, but two people can still simultaneously check "is there enough money?", both see yes, and jointly overdraw the account. And the distributed-systems chapter in one sentence: when you text a friend and get silence, you don't know if the message failed, the reply failed, or they're just slow — now build a bank on top of that.</p>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>DDIA ch. 8 (transactions) &amp; ch. 9 (the trouble with distributed systems), then <em>skim</em> the rest of the book — consistency/consensus, batch, and stream processing — as a map for later. Your six months buys understanding of chapters 1–9; the rest is for your seventh month onward.</p></div>
+
+  <h2 id="patterns-at-scale">6. Where the patterns reappear at scale</h2>
+  <div class="pattern-meta"><span class="tag">The payoff</span><span class="tag">Week 22, Thu–Fri</span></div>
+  <p class="intent">The GoF patterns are not small-scale trivia that distributed systems outgrow — they are the same shapes at a different zoom level. Once you see it, systems papers become dramatically easier to read.</p>
+  <p>This is why patterns and DDIA belong in one curriculum. A pattern is a shape of responsibility-splitting; distributed systems split the same responsibilities, just across machines instead of objects:</p>
+  <table>
+    <tr><th>Pattern (in the small)</th><th>At scale, it's called…</th><th>The shared shape</th></tr>
+    <tr><td><a href="/behavioral#observer">Observer</a></td><td>Pub/sub, Kafka topics, webhooks, change data capture</td><td>Producers don't know their consumers; subscribers come and go without the source changing</td></tr>
+    <tr><td><a href="/behavioral#command">Command</a></td><td>Write-ahead logs, replication logs, job queues, event sourcing</td><td>An action reified as data — so it can be queued, replayed, retried, logged, undone</td></tr>
+    <tr><td><a href="/behavioral#memento">Memento</a></td><td>Snapshots, checkpoints, backups, MVCC versions</td><td>Capture state opaquely now; restore it later without exposing internals</td></tr>
+    <tr><td><a href="/structural#proxy">Proxy</a></td><td>Caches, CDNs, reverse proxies, connection poolers (PgBouncer)</td><td>A stand-in with the same interface, adding laziness, caching, or access control</td></tr>
+    <tr><td><a href="/structural#facade">Facade</a></td><td>API gateways, backends-for-frontends</td><td>One simple front door hiding a messy subsystem</td></tr>
+    <tr><td><a href="/structural#adapter">Adapter</a></td><td>Database drivers, Kafka Connect connectors, protocol translators</td><td>Make a foreign interface speak your language without changing either side</td></tr>
+    <tr><td><a href="/behavioral#chain-of-responsibility">Chain of Responsibility</a></td><td>Middleware stacks, service meshes, interceptor pipelines</td><td>A request passes handlers, any of which may act, transform, or short-circuit</td></tr>
+    <tr><td><a href="/behavioral#strategy">Strategy</a></td><td>Pluggable storage engines (MySQL's InnoDB/MyRocks), partitioning schemes, load-balancing policies</td><td>The algorithm is a swappable module behind a stable interface</td></tr>
+    <tr><td><a href="/behavioral#state">State</a></td><td>Raft/Paxos node roles (follower → candidate → leader), connection lifecycles</td><td>Behavior changes wholesale with an explicit mode; transitions are the design</td></tr>
+    <tr><td><a href="/behavioral#iterator">Iterator</a></td><td>Database cursors, pagination tokens, streams</td><td>Traverse a collection too big or too remote to hold at once</td></tr>
+    <tr><td><a href="/structural#flyweight">Flyweight</a></td><td>Dictionary encoding in column stores, string interning, shared buffer pools</td><td>Factor out the shared, immutable part; keep only the varying part per instance</td></tr>
+    <tr><td><a href="/structural#composite">Composite</a></td><td>Query plans (operators containing operators), aggregation pipelines</td><td>Uniform treatment of leaves and containers in a tree</td></tr>
+    <tr><td><a href="/structural#bridge">Bridge</a></td><td>DB-API/JDBC: one query interface × many vendor implementations</td><td>Two independent axes of change, connected but not welded</td></tr>
+    <tr><td><a href="/behavioral#visitor">Visitor</a></td><td>Query optimizers and planners walking expression trees</td><td>Many operations over a stable node hierarchy, without editing the nodes</td></tr>
+    <tr><td><a href="/behavioral#mediator">Mediator</a></td><td>Message brokers, coordination services (ZooKeeper)</td><td>N² chatty peers replaced by a hub everyone talks through</td></tr>
+    <tr><td><a href="/creational#singleton">Singleton</a></td><td>Leader election — "exactly one leader per cluster"</td><td>Exactly-one-instance… and at scale it needs consensus, fencing tokens, and failover, which tells you how hard "exactly one" always was</td></tr>
+  </table>
+  <p>Two lessons hide in this table. First, the patterns bought you <strong>reading fluency</strong>: "the coordinator is a mediator; writes are commands appended to a log; followers observe it" is now a sentence, not a paragraph. Second — the deeper one — notice <em>which</em> patterns dominate systems design: Command-as-log, Observer-as-stream, Memento-as-snapshot. Distributed systems lean on <strong>data-shaped, immutable, replayable</strong> patterns, the ones closest to your functional instincts. Your React background isn't baggage on the backend. At scale, it's the house style.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Learn the shapes of good joinery on furniture, and you'll recognize the same joints holding up a timber-framed barn. The joint didn't change — the scale did, and scale adds its own problems (the barn needs cranes and scaffolding; distributed systems need consensus and failover). But someone who knows joints looks at a barn and sees structure, while everyone else sees a big pile of wood.</p>
+  </div>
+  <p>The Thursday–Friday exercise from the <a href="/schedule">schedule</a>: extend this table with three rows of your own — from tools you actually use (Redis, Postgres internals, tRPC middleware, React Query's cache, a CI pipeline). Finding these mappings unprompted is the skill this whole chapter was building.</p>
+
+  <hr>
+  <h2>Chapter checkpoint</h2>
+  <ul>
+    <li>Why do engineers report p99 instead of mean latency — and what is tail latency amplification, with the arithmetic?</li>
+    <li>Fault vs. failure, in one sentence each, plus one example of tolerating the former to prevent the latter.</li>
+    <li>When would you pick a document model over relational, and what specific pain are you signing up for?</li>
+    <li>Explain an LSM-tree to a friend using only the words "journal," "recopy," and "index."</li>
+    <li>What is replication lag, and how does read-your-writes consistency paper over it?</li>
+    <li>Describe write skew — and find one plausible spot in any codebase you know where it could happen.</li>
+    <li>Give four pattern→systems mappings from memory, and one you found yourself.</li>
+  </ul>
+
+  <div class="page-nav">
+    <a href="/behavioral"><span class="dir">Previous</span><br><span class="label">← Ch. 5 — Behavioral</span></a>
+    <a href="/projects"><span class="dir">Next</span><br><span class="label">Ch. 7 — The Project Track →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

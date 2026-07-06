@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch. 5 — Behavioral Patterns — Design Patterns for Dummies</title>
+<meta name="description" content="Strategy, Observer, Command, State, Iterator, Template Method, Chain of Responsibility, Mediator, Memento, and Visitor in TypeScript and Python with plain-English breakdowns.">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/foundations">1 · Foundations</a>
+      <a href="/principles">2 · Principles</a>
+      <a href="/creational">3 · Creational</a>
+      <a href="/structural">4 · Structural</a>
+      <a href="/behavioral" class="active">5 · Behavioral</a>
+      <a href="/data-intensive">6 · Data</a>
+      <a href="/projects">7 · Projects</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Chapter 5 · Weeks 12–17</div>
+  <h1>Behavioral Patterns</h1>
+  <p class="lede">Ten patterns about <strong>how objects communicate and divide responsibility</strong>. This is the biggest chapter and the most immediately useful one — half of these patterns are the skeletons of frameworks you already use.</p>
+
+  <div class="toc">
+    <div class="title">In this chapter</div>
+    <ol>
+      <li><a href="#strategy">Strategy</a></li>
+      <li><a href="#template-method">Template Method</a></li>
+      <li><a href="#observer">Observer</a></li>
+      <li><a href="#command">Command</a></li>
+      <li><a href="#state">State</a></li>
+      <li><a href="#iterator">Iterator</a></li>
+      <li><a href="#chain-of-responsibility">Chain of Responsibility</a></li>
+      <li><a href="#mediator">Mediator</a></li>
+      <li><a href="#memento">Memento</a></li>
+      <li><a href="#visitor">Visitor</a></li>
+    </ol>
+  </div>
+
+  <h2 id="strategy">1. Strategy</h2>
+  <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-high">Use constantly</span></div>
+  <p class="intent">Define a family of interchangeable algorithms, encapsulate each one, and let clients swap them at runtime.</p>
+  <p><strong>Problem.</strong> A shipping calculator branches on carrier. Every new carrier edits the same function; carrier-specific quirks tangle together; testing one path drags in all of them. This is the <a href="/principles#varies">encapsulate-what-varies</a> smell in its purest form.</p>
+  <p><strong>Solution.</strong> Each algorithm becomes its own object behind a common interface; the context holds one and delegates.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">interface ShippingStrategy {
+  quote(parcel: Parcel): number;
+}
+
+class FlatRate implements ShippingStrategy {
+  constructor(private rate: number) {}
+  quote() { return this.rate; }
+}
+class ByWeight implements ShippingStrategy {
+  quote(p: Parcel) { return p.kg * 4.5; }
+}
+class Zoned implements ShippingStrategy {
+  constructor(private zones: Map&lt;string, number&gt;) {}   // strategies can carry state
+  quote(p: Parcel) { return (this.zones.get(p.zip[0]) ?? 10) + p.kg; }
+}
+
+class Checkout {
+  constructor(private shipping: ShippingStrategy) {}
+  total(cart: Cart) { return cart.subtotal + this.shipping.quote(cart.parcel); }
+}
+
+new Checkout(new Zoned(zoneTable));   // swap per customer, per test, per feature flag</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class ShippingStrategy(Protocol):
+    def quote(self, parcel: Parcel) -> float: ...
+
+class ByWeight:
+    def quote(self, parcel: Parcel) -> float:
+        return parcel.kg * 4.5
+
+class Checkout:
+    def __init__(self, shipping: ShippingStrategy) -> None:
+        self.shipping = shipping
+    def total(self, cart: Cart) -> float:
+        return cart.subtotal + self.shipping.quote(cart.parcel)</code></pre>
+  <p><strong>The honest version for your languages:</strong> when a strategy is one method and no state, it's just a function — <code>type ShippingStrategy = (p: Parcel) =&gt; number</code> — and passing <code>Array.prototype.sort</code> a comparator is Strategy. Upgrade to classes when strategies carry configuration/state (the <code>Zoned</code> case), bundle several related methods, or need their own dependencies injected.</p>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>Every callback prop is a strategy. <code>&lt;Table sortBy={…} filterBy={…}&gt;</code> is a context with two pluggable strategies. You've used this pattern more than any author of the GoF book ever did — you just never needed a name because functions are first-class in your world.</p>
+  </div>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Getting to the airport: taxi, train, or bike — same goal, interchangeable methods, chosen by budget and deadline <em>today</em>, changeable tomorrow. The navigation app (context) doesn't contain three tangled route planners; it asks whichever planner you've selected. New scooter startup appears? New strategy, zero edits to the app's core.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Swap algorithms at runtime; isolate their quirks (SRP, OCP)</li>
+      <li>Each strategy unit-tests alone</li>
+      <li>Kills growing conditionals</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Ceremony overkill for stateless one-liners (use functions)</li>
+      <li>Clients must know the strategies to choose one</li>
+      <li>Context↔strategy data passing can get chatty</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 1 (the ducks!) · Dive Into DP: Strategy · GoF p. 315.</p></div>
+
+  <h2 id="template-method">2. Template Method</h2>
+  <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-med">Use sometimes</span></div>
+  <p class="intent">Define an algorithm's skeleton in a base class, deferring specific steps to subclasses.</p>
+  <p><strong>Problem.</strong> Three data importers (CSV, JSON, XML) share the same flow — fetch, parse, validate, save, report — differing only in <em>parse</em>. Copy-pasting the flow triplicates every future fix to it.</p>
+  <p><strong>Solution.</strong> The base class owns the invariant skeleton as a final method calling overridable steps. You met the shape in <a href="/foundations#inheritance">Chapter 1</a>; here it is named.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">abstract class Importer {
+  // the template method — subclasses never override THIS
+  async run(source: string): Promise&lt;Report&gt; {
+    const raw = await this.fetch(source);
+    const rows = this.parse(raw);              // ← the varying step
+    const valid = rows.filter(r =&gt; this.isValid(r));
+    await this.save(valid);
+    return { total: rows.length, saved: valid.length };
+  }
+
+  protected async fetch(source: string) { return readFile(source); }
+  protected isValid(row: Row) { return true; }          // hook: optional override
+  protected abstract parse(raw: string): Row[];         // required override
+  protected async save(rows: Row[]) { await db.insert(rows); }
+}
+
+class CsvImporter extends Importer {
+  protected parse(raw: string) { return raw.split("\n").map(csvRow); }
+}
+class JsonImporter extends Importer {
+  protected parse(raw: string) { return JSON.parse(raw).items; }
+  protected isValid(row: Row) { return row.id != null; } // hooks are opt-in
+}</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class Importer(ABC):
+    def run(self, source: str) -> Report:          # the template method
+        raw = self.fetch(source)
+        rows = self.parse(raw)
+        valid = [r for r in rows if self.is_valid(r)]
+        self.save(valid)
+        return Report(total=len(rows), saved=len(valid))
+
+    def fetch(self, source: str) -> str: ...       # default steps
+    def is_valid(self, row: Row) -> bool: return True   # hook
+
+    @abstractmethod
+    def parse(self, raw: str) -> list[Row]: ...    # required step
+
+class CsvImporter(Importer):
+    def parse(self, raw: str) -> list[Row]:
+        return [csv_row(line) for line in raw.splitlines()]</code></pre>
+  <p>This is the <strong>Hollywood Principle — "don't call us, we'll call you"</strong>: the framework calls your code, not vice versa. Every framework hook you've implemented (test <code>setUp</code>/<code>tearDown</code>, Django's class-based views, React class lifecycle methods of old) is Template Method. <strong>Vs. Strategy:</strong> Template Method varies steps via <em>inheritance</em>, fixed at class-definition time, with access to shared protected state; Strategy varies the whole algorithm via <em>composition</em>, swappable at runtime. Modern TS/Python often prefers the middle path: a plain function taking optional callbacks — Strategy wearing Template Method's clothes.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A franchise operations binder: the steps of running the store are fixed at HQ — open, prep, serve, close — but "prep" has a regional page each branch writes. Branches can't reorder the day; they only fill in their pages. When HQ improves the closing procedure, every branch inherits the fix overnight.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Invariant flow written once; fixes propagate to all variants</li>
+      <li>Clear contract for extension points (hooks vs. required steps)</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>All of inheritance's coupling costs (fragile base class, fixed at compile time)</li>
+      <li>Skeletons ossify: steps someone needs to reorder become a fight with the base class</li>
+      <li>LSP violations sneak in via overridden hooks that break the flow's assumptions</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 8 · Dive Into DP: Template Method · GoF p. 325.</p></div>
+
+  <h2 id="observer">3. Observer</h2>
+  <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-high">Use constantly</span><span class="tag">a.k.a. Pub/Sub, Event-Subscriber</span></div>
+  <p class="intent">Define a one-to-many dependency so that when one object changes state, all its dependents are notified automatically.</p>
+  <p><strong>Problem.</strong> When an order ships, you must email the customer, update analytics, and release inventory. If <code>Order</code> calls all three directly, it knows about — and must be edited for — every downstream consumer forever.</p>
+  <p><strong>Solution.</strong> Invert it: <code>Order</code> maintains a list of anonymous subscribers and notifies them; consumers register themselves. The publisher knows <em>that</em> it has listeners, never <em>who</em>.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">type Listener&lt;E&gt; = (event: E) =&gt; void;
+
+class Emitter&lt;E&gt; {
+  private listeners = new Set&lt;Listener&lt;E&gt;&gt;();
+
+  subscribe(fn: Listener&lt;E&gt;): () =&gt; void {
+    this.listeners.add(fn);
+    return () =&gt; this.listeners.delete(fn);   // unsubscribe — never lose this
+  }
+  emit(event: E) { this.listeners.forEach(fn =&gt; fn(event)); }
+}
+
+class Order {
+  readonly shipped = new Emitter&lt;{ orderId: string }&gt;();
+  ship() { /* …business logic… */ this.shipped.emit({ orderId: this.id }); }
+}
+
+// consumers wire themselves up; Order has no idea they exist:
+order.shipped.subscribe(e =&gt; mailer.sendShippedEmail(e.orderId));
+order.shipped.subscribe(e =&gt; analytics.track("order_shipped", e));</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class Emitter:
+    def __init__(self) -> None:
+        self._listeners: list[Callable[[dict], None]] = []
+
+    def subscribe(self, fn: Callable[[dict], None]) -> Callable[[], None]:
+        self._listeners.append(fn)
+        return lambda: self._listeners.remove(fn)
+
+    def emit(self, event: dict) -> None:
+        for fn in list(self._listeners):
+            fn(event)
+
+order.shipped.subscribe(lambda e: mailer.send_shipped(e["order_id"]))</code></pre>
+  <p>This pattern runs your entire career: DOM events, Node's <code>EventEmitter</code>, RxJS, WebSockets, React's store subscriptions (Redux/Zustand re-render components by exactly this mechanism). Scaled across processes it becomes message queues and Kafka — <a href="/data-intensive#patterns-at-scale">Chapter 6</a> picks that thread up. Two chronic bugs to respect: <strong>leaked subscriptions</strong> (forgetting to unsubscribe keeps dead objects alive — the reason <code>useEffect</code> returns a cleanup function) and <strong>notification cascades</strong> (observer mutates state, triggering observers, triggering…: keep handlers small, or debounce).</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A magazine subscription. The publisher doesn't phone every reader — readers subscribe, issues arrive, readers may cancel anytime. The publisher's job is identical whether it has ten readers or ten million, and it never needs to know a single name. Compare the alternative: the publisher personally maintaining a call list of everyone who might care — and needing an office visit every time someone new does.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Publisher and subscribers evolve independently (OCP)</li>
+      <li>Relationships form and dissolve at runtime</li>
+      <li>The natural spine for event-driven designs</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Notification order is unspecified — code depending on it is broken already</li>
+      <li>Leaked subscriptions = memory leaks and ghost updates</li>
+      <li>Control flow becomes invisible: "who reacts to this?" requires a search, and cascades are hard to trace</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 2 · Dive Into DP: Observer · GoF p. 293.</p></div>
+
+  <h2 id="command">4. Command</h2>
+  <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-high">Use often</span><span class="tag">a.k.a. Action, Transaction</span></div>
+  <p class="intent">Turn a request into a stand-alone object, so requests can be queued, logged, undone, and passed around like data.</p>
+  <p><strong>Problem.</strong> An editor needs undo. "Undo" means remembering what happened — but a plain method call vanishes the moment it returns. You can't queue it, log it, or reverse it, because it isn't a <em>thing</em>.</p>
+  <p><strong>Solution.</strong> Reify the operation: an object carrying everything needed to <code>execute()</code> — and to <code>undo()</code>.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">interface Command {
+  execute(): void;
+  undo(): void;
+}
+
+class InsertText implements Command {
+  constructor(private doc: Doc, private at: number, private text: string) {}
+  execute() { this.doc.insert(this.at, this.text); }
+  undo()    { this.doc.delete(this.at, this.text.length); }
+}
+
+class History {
+  private done: Command[] = [];
+
+  run(cmd: Command)  { cmd.execute(); this.done.push(cmd); }
+  undo() { this.done.pop()?.undo(); }
+}
+
+const history = new History();
+history.run(new InsertText(doc, 0, "Hello"));
+history.undo();                                  // gone — and re-doable, loggable, queueable</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">@dataclass
+class InsertText:
+    doc: Doc
+    at: int
+    text: str
+
+    def execute(self) -> None:
+        self.doc.insert(self.at, self.text)
+    def undo(self) -> None:
+        self.doc.delete(self.at, len(self.text))
+
+class History:
+    def __init__(self) -> None:
+        self._done: list[Command] = []
+    def run(self, cmd: Command) -> None:
+        cmd.execute()
+        self._done.append(cmd)
+    def undo(self) -> None:
+        if self._done:
+            self._done.pop().undo()</code></pre>
+  <p>Once operations are objects, superpowers stack for free: <strong>undo/redo</strong> (two stacks), <strong>queues and schedulers</strong> (every job queue is a list of serialized commands), <strong>macros</strong> (a command holding commands — Composite again), <strong>audit logs</strong> (persist executed commands), <strong>transactional scripts</strong> (run all or undo the prefix). Redux actions are commands minus <code>undo</code>; a database write-ahead log is commands as the source of truth — hold that thought for <a href="/data-intensive">Chapter 6</a>.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A restaurant order ticket. The waiter doesn't shout your meal into the kitchen (a method call, gone in a breath) — they write a ticket: a physical object that can wait in line, be handed between cooks, be cancelled, and survive as a record after dinner. Turning "do this" into "here's a slip that says do this" is the entire pattern, and everything else — undo, queues, logs — is what slips of paper enable.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Undo/redo, queuing, scheduling, logging, macros — one enabler for all</li>
+      <li>Decouples invoker (button, hotkey, API route) from receiver (domain object)</li>
+      <li>Commands are small, pure-ish, highly testable</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>A class (or at least an object) per operation — plumbing multiplies</li>
+      <li>Undo of side-effectful operations (sent emails!) needs compensating logic, not naive reversal</li>
+      <li>Overkill when you'll never need queue/undo/log — a function call is fine</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 6 (the remote control) · Dive Into DP: Command · GoF p. 233.</p></div>
+
+  <h2 id="state">5. State</h2>
+  <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-med">Use sometimes</span></div>
+  <p class="intent">Let an object change its behavior when its internal state changes, by delegating to per-state objects.</p>
+  <p><strong>Problem.</strong> A document flows draft → in-review → published. Each action (<code>edit</code>, <code>approve</code>, <code>archive</code>) behaves differently per status, so every method turns into a <code>switch(status)</code>, and the transition rules smear across all of them.</p>
+  <p><strong>Solution.</strong> One class per state, each implementing the actions its own way and deciding what state comes next. The context delegates everything to its current state object.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">interface DocState {
+  edit(doc: Document, text: string): void;
+  approve(doc: Document): void;
+}
+
+class Draft implements DocState {
+  edit(doc: Document, text: string) { doc.body += text; }
+  approve(doc: Document) { doc.transition(new InReview()); }
+}
+class InReview implements DocState {
+  edit() { throw new Error("Locked during review"); }
+  approve(doc: Document) { doc.transition(new Published()); }
+}
+class Published implements DocState {
+  edit() { throw new Error("Published docs are immutable"); }
+  approve() { /* no-op */ }
+}
+
+class Document {
+  body = "";
+  private state: DocState = new Draft();
+  transition(next: DocState) { this.state = next; }
+  edit(text: string) { this.state.edit(this, text); }   // pure delegation
+  approve()          { this.state.approve(this); }
+}</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class Draft:
+    def edit(self, doc: "Document", text: str) -> None:
+        doc.body += text
+    def approve(self, doc: "Document") -> None:
+        doc.state = InReview()
+
+class InReview:
+    def edit(self, doc: "Document", text: str) -> None:
+        raise RuntimeError("Locked during review")
+    def approve(self, doc: "Document") -> None:
+        doc.state = Published()
+
+class Document:
+    def __init__(self) -> None:
+        self.body, self.state = "", Draft()
+    def edit(self, text: str) -> None:
+        self.state.edit(self, text)</code></pre>
+  <p><strong>The TS alternative you should weigh every time:</strong> a discriminated union + exhaustive <code>switch</code> gives you compile-checked transitions with less machinery, and libraries like XState formalize it. Rule of thumb: unions/switches for few states with simple actions; State objects when each state carries its own data and nontrivial per-state logic; a statechart library when transitions themselves are the complexity. The win either way: <strong>impossible transitions become impossible to write</strong>, instead of being implicitly allowed by whichever boolean flags you forgot to check. (Vs. Strategy: same delegation diagram, but strategies are chosen by the <em>client</em> and don't know each other; states switch <em>themselves</em> and know their successors.)</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>You are a different person asleep, at work, and on vacation — same you, but "phone rings" gets handled completely differently, and some events (an alarm) move you from one mode to another. The anti-pattern is one person consulting a wall of sticky-note flags ("if asleep and not vacation and…") before every action. State says: be one mode at a time, and let each mode fully own how it behaves and when to hand over.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Per-state logic in one place each (SRP); giant conditionals dissolve</li>
+      <li>Transition rules explicit and auditable</li>
+      <li>New states slot in without editing every method (OCP)</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Class-per-state is heavy for simple machines</li>
+      <li>Logic for one <em>action</em> now spreads across many state classes (the expression problem's other face)</li>
+      <li>In TS, a discriminated union is often the better first reach</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 10 (the gumball machine) · Dive Into DP: State · GoF p. 305.</p></div>
+
+  <h2 id="iterator">6. Iterator</h2>
+  <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-high">Built into your languages</span></div>
+  <p class="intent">Access the elements of a collection sequentially without exposing its underlying representation.</p>
+  <p><strong>Problem &amp; solution in one breath:</strong> callers shouldn't care whether your collection is an array, a tree, or pages from an API — "give me the next one" is the whole contract. This pattern won so completely that both your languages absorbed it into syntax; your job is knowing how to make <em>your own</em> types iterable.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">class TaskList {
+  private tasks: Task[] = [];
+  private order: number[] = [];          // internal representation: caller's ignorance
+
+  *[Symbol.iterator](): Iterator&lt;Task&gt; {        // generator = iterator for free
+    for (const i of this.order) yield this.tasks[i];
+  }
+}
+for (const task of new TaskList()) { … }         // any consumer, any representation
+
+// The pattern really shines lazily — e.g. paged API results as one stream:
+async function* allUsers(api: Api): AsyncGenerator&lt;User&gt; {
+  let page = 1;
+  while (true) {
+    const batch = await api.users({ page: page++ });
+    if (batch.length === 0) return;
+    yield* batch;                                 // caller just: for await (const u of allUsers(api))
+  }
+}</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class TaskList:
+    def __init__(self) -> None:
+        self._tasks: list[Task] = []
+        self._order: list[int] = []
+
+    def __iter__(self) -> Iterator[Task]:        # generator method = iterator for free
+        for i in self._order:
+            yield self._tasks[i]
+
+def all_users(api: Api) -> Iterator[User]:       # lazy paging, same trick
+    page = 1
+    while batch := api.users(page=page):
+        yield from batch
+        page += 1</code></pre>
+  <p>Beyond <code>for</code> loops, iterators are the substrate of itertools/generator pipelines — lazy, memory-flat data processing that will feel very familiar from your <code>map</code>/<code>filter</code> chains, except nothing materializes until consumed. Iterating a tree (in-order? breadth-first?) is where writing an explicit iterator still earns its keep — one <code>__iter__</code>/<code>Symbol.iterator</code> per traversal policy.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A museum audio guide: "press next for the next exhibit." You never see the building's floor plan, and the museum can renovate nightly without reprinting your guide. Two guides can also walk the same museum at once without colliding — each carries its own "where am I" cursor.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Representation hidden; can change freely (encapsulation)</li>
+      <li>Multiple simultaneous, independent traversals</li>
+      <li>Lazy: infinite or expensive sequences become practical</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Mutating a collection mid-iteration is undefined-behavior territory in every language</li>
+      <li>Lazy sequences make stack traces and debugging less linear</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 9 (first half) · Dive Into DP: Iterator · GoF p. 257.</p></div>
+
+  <h2 id="chain-of-responsibility">7. Chain of Responsibility</h2>
+  <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-med">Use often (as middleware)</span></div>
+  <p class="intent">Pass a request along a chain of handlers; each decides to process it, pass it on, or both.</p>
+  <p><strong>Problem.</strong> An incoming HTTP request must clear auth, rate limiting, validation, and logging before the real handler — but hard-wiring that sequence into the handler couples everything, and different routes need different subsets.</p>
+  <p><strong>Solution.</strong> Each concern is a link that does its check and either short-circuits or forwards. You know this intimately: <strong>Express/Koa middleware is this pattern</strong>, as are DOM event bubbling, exception propagation, and support-ticket escalation.</p>
+  <div><span class="code-label ts">TypeScript — middleware style (the form you'll actually write)</span></div>
+  <pre><code class="language-ts">type Handler = (req: Request) =&gt; Response;
+type Middleware = (req: Request, next: Handler) =&gt; Response;
+
+const auth: Middleware = (req, next) =&gt;
+  req.headers.token ? next(req) : { status: 401 };          // short-circuit or pass
+
+const rateLimit: Middleware = (req, next) =&gt;
+  bucket.take(req.ip) ? next(req) : { status: 429 };
+
+const logged: Middleware = (req, next) =&gt; {
+  const res = next(req);                                    // pass, then act on the way back
+  console.log(req.path, res.status);
+  return res;
+};
+
+const compose = (mws: Middleware[], last: Handler): Handler =&gt;
+  mws.reduceRight&lt;Handler&gt;((next, mw) =&gt; req =&gt; mw(req, next), last);
+
+const handle = compose([logged, auth, rateLimit], coreHandler);</code></pre>
+  <div><span class="code-label py">Python — linked-object style (the GoF form)</span></div>
+  <pre><code class="language-python">class Handler(ABC):
+    def __init__(self) -> None:
+        self._next: Handler | None = None
+
+    def chain(self, nxt: "Handler") -> "Handler":
+        self._next = nxt
+        return nxt
+
+    def handle(self, req: Request) -> Response | None:
+        return self._next.handle(req) if self._next else None
+
+class AuthHandler(Handler):
+    def handle(self, req: Request) -> Response | None:
+        if not req.token:
+            return Response(status=401)          # short-circuit
+        return super().handle(req)               # pass along
+
+auth = AuthHandler()
+auth.chain(RateLimitHandler()).chain(CoreHandler())</code></pre>
+  <p>Design tension to manage: the flexibility <em>is</em> the risk. Nothing guarantees a request gets handled at all, and the effective behavior depends on chain order that's assembled at runtime — document the intended order in exactly one place (the composition root), and test the composed chain, not just the links.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Calling support: the bot tries, escalates to tier 1, then tier 2, then an engineer. Each level either resolves you or passes you up; you dial one number and never manage the routing. The company can insert a new tier tomorrow without telling any caller — that's the pattern's whole sales pitch.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Sender decoupled from whoever ultimately handles (SRP per link, OCP for new links)</li>
+      <li>Chains assembled/reordered per route, per config, at runtime</li>
+      <li>Cross-cutting concerns (auth, logging) stay out of core logic</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>No guarantee anything handles the request — silent fall-through bugs</li>
+      <li>Behavior depends on assembly order that lives far from the links' code</li>
+      <li>Debugging means stepping through the whole chain</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Dive Into DP: Chain of Responsibility · GoF p. 223. Head First: appendix only — but you've read the Express docs, which is the same chapter.</p></div>
+
+  <h2 id="mediator">8. Mediator</h2>
+  <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-med">Use sometimes</span><span class="tag">a.k.a. Controller</span></div>
+  <p class="intent">Centralize complex communications between related objects into one mediator, so the objects don't reference each other directly.</p>
+  <p><strong>Problem.</strong> A checkout form: the country select shows/hides the state field, which affects shipping options, which affect the total, which enables the pay button. Wired directly, every widget knows every other widget — N² references, untestable in isolation, unreusable anywhere else.</p>
+  <p><strong>Solution.</strong> Widgets report events to one mediator and know nothing else; the mediator owns the coordination logic. The web of N² links becomes a star of N links.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">interface FormMediator { notify(sender: string, event: string): void; }
+
+class CheckoutMediator implements FormMediator {
+  constructor(
+    private country: Select, private state: Select,
+    private shipping: Options, private payBtn: Button,
+  ) {}
+
+  notify(sender: string, event: string) {         // ALL coordination lives here
+    if (sender === "country" &amp;&amp; event === "change") {
+      this.state.visible = this.country.value === "US";
+      this.shipping.reload(this.country.value);
+    }
+    if (sender === "shipping" &amp;&amp; event === "select") {
+      this.payBtn.enabled = true;
+    }
+  }
+}
+
+class Select {
+  constructor(private name: string, private mediator: FormMediator) {}
+  onChange() { this.mediator.notify(this.name, "change"); }  // knows only the mediator
+}</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class CheckoutMediator:
+    def __init__(self, country, state, shipping, pay_btn):
+        self.country, self.state = country, state
+        self.shipping, self.pay_btn = shipping, pay_btn
+
+    def notify(self, sender: str, event: str) -> None:
+        if sender == "country" and event == "change":
+            self.state.visible = self.country.value == "US"
+            self.shipping.reload(self.country.value)</code></pre>
+  <p>Air-traffic control is the canonical metaphor and the honest warning in one: planes don't negotiate with each other — and the tower is a complex, safety-critical single point. A mediator concentrates coupling rather than eliminating it; that's a good trade (one place to read, colleagues stay simple and reusable) right up until the mediator becomes a god object. When one grows unwieldy, it usually wants to decompose into <a href="#observer">Observer</a> events or split by workflow. A Redux store + reducers is a mediator; so is a multiplayer game server; so is your group chat (vs. everyone texting everyone).</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Air-traffic control. Forty planes near an airport don't call each other pairwise to negotiate — each talks only to the tower, which sees everything and issues instructions. Planes stay simple and interchangeable; the smarts concentrate in one room. The trade-off is honest: that room had better be well-built, because it's now the one place things can go wrong.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>N² pairwise coupling → N links to one hub</li>
+      <li>Colleagues become simple, isolated, reusable, testable</li>
+      <li>Interaction logic readable in one place</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>The mediator accretes power → god-object risk</li>
+      <li>All complexity still exists — it moved, it didn't vanish</li>
+      <li>Single point of failure/change for the whole interaction web</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Dive Into DP: Mediator · GoF p. 273.</p></div>
+
+  <h2 id="memento">9. Memento</h2>
+  <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-low">Use rarely</span><span class="tag">a.k.a. Snapshot</span></div>
+  <p class="intent">Capture an object's internal state in a snapshot — without violating its encapsulation — so it can be restored later.</p>
+  <p><strong>Problem.</strong> Undo again, from the other direction: instead of reversing operations (<a href="#command">Command</a>), just restore a saved snapshot. But if outsiders can read every private field to save them, encapsulation is gone.</p>
+  <p><strong>Solution.</strong> The object itself produces an opaque memento and is the only thing that can read one back. A caretaker (history) stores mementos without understanding them.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">class Editor {
+  private text = "";
+  private cursor = 0;
+
+  save(): Memento {                       // only Editor sees its own guts
+    return new Memento(this.text, this.cursor);
+  }
+  restore(m: Memento) {
+    this.text = m.text; this.cursor = m.cursor;
+  }
+}
+
+class Memento {                            // opaque to everyone but Editor
+  constructor(readonly text: string, readonly cursor: number) {}
+}
+
+class HistoryKeeper {                      // caretaker: stores, never inspects
+  private stack: Memento[] = [];
+  backup(editor: Editor)  { this.stack.push(editor.save()); }
+  undo(editor: Editor)    { const m = this.stack.pop(); if (m) editor.restore(m); }
+}</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class Editor:
+    def __init__(self) -> None:
+        self._text, self._cursor = "", 0
+
+    def save(self) -> "Memento":
+        return Memento(self._text, self._cursor)
+
+    def restore(self, m: "Memento") -> None:
+        self._text, self._cursor = m.text, m.cursor
+
+@dataclass(frozen=True)
+class Memento:
+    text: str
+    cursor: int</code></pre>
+  <p><strong>Snapshot (Memento) vs. reverse-the-operation (Command) is a real engineering trade:</strong> snapshots are simple and always correct but cost memory (mitigate by snapshotting deltas or on coarse boundaries); command-undo is cheap but every operation needs a correct inverse, and some (send email) have none. Serious editors mix both. Your world has absorbed this idea as immutable state: every previous Redux state <em>is</em> a memento, which is why time-travel debugging falls out of Redux for free. Git commits are mementos of your working tree. Database savepoints, game saves, VM snapshots — same shape. And <a href="/data-intensive">Chapter 6</a> will show you snapshot + log-of-commands as exactly how databases recover from crashes.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A save point in a video game. The console writes a sealed cartridge of "everything as it was" — you can hold it and slot it back in, but only the game can read what's inside. The alternative to sealed snapshots is undoing your way backward step by step, which requires knowing how to reverse every step. Sometimes rewinding the tape beats retracing your dance moves.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>State capture without exposing internals</li>
+      <li>Undo correctness is trivial — restore is restore</li>
+      <li>Caretakers stay dumb and generic</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Memory-hungry for big or frequent snapshots</li>
+      <li>Snapshots of objects holding live resources (sockets, handles) don't restore cleanly</li>
+      <li>TS/Python privacy is shallow, so "opaque" is by convention</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Dive Into DP: Memento · GoF p. 283.</p></div>
+
+  <h2 id="visitor">10. Visitor</h2>
+  <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-low">Use rarely — but know it</span></div>
+  <p class="intent">Represent an operation to be performed on the elements of an object structure, letting you define new operations without changing the element classes.</p>
+  <p><strong>Problem.</strong> You have a stable family of node types — an AST, a document tree (<a href="/structural#composite">Composite</a> feeds Visitor naturally) — and an ever-growing list of operations over them: type-check, format, lint, compile, count. Adding each operation as a method on every node class means editing the whole family, forever, and stuffing node classes with unrelated concerns.</p>
+  <p><strong>Solution.</strong> Flip the axis: one visitor class per <em>operation</em>, with a method per node type. Nodes get a single permanent <code>accept(visitor)</code> that calls the visitor method matching their own type — the <em>double dispatch</em> trick that picks code by (node type × operation) pair.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">interface Visitor&lt;R&gt; {
+  number(n: NumberNode): R;
+  add(n: AddNode): R;
+}
+
+interface Node { accept&lt;R&gt;(v: Visitor&lt;R&gt;): R; }
+
+class NumberNode implements Node {
+  constructor(readonly value: number) {}
+  accept&lt;R&gt;(v: Visitor&lt;R&gt;) { return v.number(this); }   // dispatch #2
+}
+class AddNode implements Node {
+  constructor(readonly left: Node, readonly right: Node) {}
+  accept&lt;R&gt;(v: Visitor&lt;R&gt;) { return v.add(this); }
+}
+
+// New operations forever, zero edits to nodes:
+class Evaluator implements Visitor&lt;number&gt; {
+  number(n: NumberNode) { return n.value; }
+  add(n: AddNode) { return n.left.accept(this) + n.right.accept(this); }
+}
+class Printer implements Visitor&lt;string&gt; {
+  number(n: NumberNode) { return String(n.value); }
+  add(n: AddNode) { return `(${n.left.accept(this)} + ${n.right.accept(this)})`; }
+}
+
+const expr = new AddNode(new NumberNode(2), new NumberNode(3));
+expr.accept(new Evaluator()); // 5
+expr.accept(new Printer());   // "(2 + 3)"</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class Evaluator:
+    def number(self, n: NumberNode) -> int:
+        return n.value
+    def add(self, n: AddNode) -> int:
+        return n.left.accept(self) + n.right.accept(self)
+
+class NumberNode:
+    def __init__(self, value: int) -> None:
+        self.value = value
+    def accept(self, v):                 # double dispatch
+        return v.number(self)</code></pre>
+  <p><strong>The TS confession:</strong> a discriminated union + exhaustive <code>switch</code> achieves the same "add operations freely" axis with less machinery — and the compiler even errors when a new node type appears unhandled. That's why TS compilers/linters you read will mix both styles. This is the <a href="/foundations#polymorphism">expression problem</a> from Chapter 1 resolved in both directions: <em>new types often?</em> → methods on classes (polymorphism). <em>New operations often?</em> → Visitor or unions+switch. Visitor's remaining edge over switch: visitors are objects — they can carry state across the traversal, be composed, be injected.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A building inspector visits every room of a finished house — the house doesn't grow an "inspect()" organ in every wall; it just lets the inspector in, and each room tells the inspector which checklist page applies ("I'm a kitchen"). Next month a photographer visits, then an appraiser: new professionals forever, zero renovations. Renovating (new room types) is what's expensive now — every professional needs a new checklist page. You've chosen which change is cheap.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>New operations without touching stable element classes (OCP on the operation axis)</li>
+      <li>Related behavior gathered per operation, not smeared across node classes</li>
+      <li>Visitors accumulate state across traversals naturally</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Adding a node type touches <em>every</em> visitor — you've traded axes, not won</li>
+      <li>The double-dispatch machinery reads as ceremony until it clicks</li>
+      <li>Needs access to element internals, straining encapsulation</li>
+      <li>In TS, unions + exhaustive switch is often the pragmatic equal</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Dive Into DP: Visitor (read it twice; everyone does) · GoF p. 331.</p></div>
+
+  <hr>
+  <h2>Chapter checkpoint</h2>
+  <ul>
+    <li>Strategy vs. State vs. Template Method: same diagram three times — what differs? (Who chooses; whether the parts know each other; inheritance vs. composition.)</li>
+    <li>Command vs. Memento: two roads to undo — costs of each? When do you need both?</li>
+    <li>Where exactly is Chain of Responsibility in Express? Where is Observer in Redux?</li>
+    <li>State the expression problem, and the two-question test that picks Visitor or polymorphism.</li>
+    <li>Project tasks: <a href="/projects#project-3">Patternboard</a> — event bus (Observer), undoable ops (Command + Memento, both, compared), middleware pipeline (CoR), document lifecycle (State), export over the node tree (Visitor).</li>
+  </ul>
+
+  <div class="page-nav">
+    <a href="/structural"><span class="dir">Previous</span><br><span class="label">← Ch. 4 — Structural</span></a>
+    <a href="/data-intensive"><span class="dir">Next</span><br><span class="label">Ch. 6 — Design in the Large →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

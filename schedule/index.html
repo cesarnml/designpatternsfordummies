@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The 26-Week Schedule — Design Patterns for Dummies</title>
+<meta name="description" content="A six-month, 3–4 hours/day, 5 days/week study schedule across Dive Into Design Patterns, Head First Design Patterns, GoF, and DDIA.">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule" class="active">Schedule</a>
+      <a href="/foundations">1 · Foundations</a>
+      <a href="/principles">2 · Principles</a>
+      <a href="/creational">3 · Creational</a>
+      <a href="/structural">4 · Structural</a>
+      <a href="/behavioral">5 · Behavioral</a>
+      <a href="/data-intensive">6 · Data</a>
+      <a href="/projects">7 · Projects</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">The plan</div>
+  <h1>The 26-Week Schedule</h1>
+  <p class="lede">Six months · 5 days a week · 3–4 hours a day. Built for depth, not speed — patterns are absorbed by writing code, so every week mixes reading with implementation, and every phase ends in a project.</p>
+
+  <h2>How a study day works</h2>
+  <p>Split each 3–4 hour day into three blocks:</p>
+  <table>
+    <tr><th>Block</th><th>Time</th><th>What you do</th></tr>
+    <tr><td><strong>Read</strong></td><td>~60–75 min</td><td>The assigned book chapter(s) and the matching section of this site. Head First first (intuition), then Dive Into (precision), then GoF (reference — skim).</td></tr>
+    <tr><td><strong>Code along</strong></td><td>~60–75 min</td><td>Re-implement the day's pattern from memory in TypeScript, then again in Python. No copy-paste. Compare with the site's version afterward.</td></tr>
+    <tr><td><strong>Project</strong></td><td>~60–90 min</td><td>Apply the week's material to the current <a href="/projects">project</a>. This block is where the learning actually sticks.</td></tr>
+  </table>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Reading about patterns feels productive but evaporates in days. The schedule forces the same idea through your eyes (reading), your fingers (coding along), and your judgment (deciding whether your project actually needs it). Judgment is the real skill — the last block is the one you can't skip.</p>
+  </div>
+  <div class="callout warn">
+    <div class="title">Pacing rules</div>
+    <p><strong>It's a rubber schedule.</strong> If a week's material lands in three days, pull the next week forward. If Bridge or Visitor takes two extra days, take them — nothing downstream breaks. The only fixed rule: never start a new phase with the previous phase's project unfinished. Fridays are deliberately lighter (review + flashcards + project) to absorb slippage.</p>
+  </div>
+
+  <div class="phase-label">Phase 1 — Foundations (Weeks 1–4)</div>
+  <p>Goal: think in objects as fluently as you think in components. Site chapters <a href="/foundations">1</a> and <a href="/principles">2</a>.</p>
+
+  <div class="week"><span class="wk">Week 1</span>
+    <h3>OOP mechanics in TypeScript and Python</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Site ch. 1 §1–3 — objects &amp; classes from a closure/hooks perspective. TS: <code>class</code>, <code>private</code>/<code>readonly</code>, getters. Python: <code>__init__</code>, properties, dunder methods.</li>
+      <li><strong>Wed–Thu:</strong> Site ch. 1 §4–6 — interfaces &amp; structural typing in TS; <code>Protocol</code> and ABCs in Python; inheritance mechanics in both.</li>
+      <li><strong>Fri:</strong> Drill: model a small domain (library, parking lot) twice — once in each language.</li>
+    </ul>
+    <div class="books">📖 Dive Into DP: "Basics of OOP" · Head First: Intro + ch. 1 (first pass, just absorb the style)</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 2</span>
+    <h3>Polymorphism, composition, and the FP bridge</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Site ch. 1 §7–8 — polymorphism; why "program to an interface" is dependency injection by another name.</li>
+      <li><strong>Wed–Thu:</strong> Site ch. 1 §9 — the FP↔OOP Rosetta stone: strategy≈callback, decorator≈HOC, observer≈event emitter. When objects beat closures (many operations over shared state, lifecycle).</li>
+      <li><strong>Fri:</strong> Refactor a piece of your own past React/utility code into an OO design; write a paragraph on whether it got better or worse, and why.</li>
+    </ul>
+    <div class="books">📖 GoF ch. 1 (Introduction) — slow read, it's the best 40 pages in the book</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 3</span>
+    <h3>Design principles</h3>
+    <ul>
+      <li><strong>Mon:</strong> Site ch. 2 §1 — encapsulate what varies; program to interfaces.</li>
+      <li><strong>Tue:</strong> Site ch. 2 §2 — composition over inheritance (the single most load-bearing idea in this course).</li>
+      <li><strong>Wed–Thu:</strong> Site ch. 2 §3 — SOLID: SRP + OCP, then LSP + ISP + DIP. Code every violation/fix pair in both languages.</li>
+      <li><strong>Fri:</strong> Site ch. 2 §4 — UML crash course. Redraw three diagrams from Dive Into DP from memory.</li>
+    </ul>
+    <div class="books">📖 Dive Into DP: "Software Design Principles" + "SOLID Principles" · GoF ch. 2 (case study — skim)</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 4</span>
+    <h3>Mini-project 1: the pattern-free baseline</h3>
+    <ul>
+      <li><strong>Mon–Thu:</strong> Build <a href="/projects#project-1">Project 1 (Taskline CLI)</a> in TypeScript with your best current judgment — <em>deliberately without patterns</em>. This codebase becomes the "before" you'll refactor all course long.</li>
+      <li><strong>Fri:</strong> Port the core to Python. Write a short design retro: where did change feel expensive? Those spots are where patterns will land.</li>
+    </ul>
+    <div class="books">📖 Catch-up / re-read week for the books</div>
+  </div>
+
+  <div class="phase-label">Phase 2 — Creational Patterns (Weeks 5–7)</div>
+  <p>Goal: control object creation. Site chapter <a href="/creational">3</a>.</p>
+
+  <div class="week"><span class="wk">Week 5</span>
+    <h3>Factory Method &amp; Abstract Factory</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Factory Method — read, implement in TS + Python, apply to Project 1 (pluggable output renderers).</li>
+      <li><strong>Wed–Thu:</strong> Abstract Factory — families of related objects; themed component kits.</li>
+      <li><strong>Fri:</strong> Compare the two; write the one-paragraph "when I'd reach for each" note that goes in your personal pattern journal.</li>
+    </ul>
+    <div class="books">📖 Head First ch. 4 (Factory) · Dive Into DP: Factory Method, Abstract Factory · GoF entries as reference</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 6</span>
+    <h3>Builder &amp; Prototype</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Builder — telescoping constructors, fluent APIs, the director. Contrast with TS object literals + defaults (when is Builder actually worth it?).</li>
+      <li><strong>Wed–Thu:</strong> Prototype — cloning, deep vs. shallow copy, Python's <code>copy</code> module, structuredClone.</li>
+      <li><strong>Fri:</strong> Review + project: add a query/report builder to Taskline.</li>
+    </ul>
+    <div class="books">📖 Dive Into DP: Builder, Prototype · GoF entries</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 7</span>
+    <h3>Singleton, creational review, project</h3>
+    <ul>
+      <li><strong>Mon:</strong> Singleton — and why it's the most misused pattern; module-scope singletons in TS/Python; DI as the usual better answer.</li>
+      <li><strong>Tue–Thu:</strong> Creational refactor pass on Project 1; then start <a href="/projects#project-2">Project 2 (Componentry)</a> scaffold using a factory-driven core.</li>
+      <li><strong>Fri:</strong> Self-test: from the <a href="/reference">reference</a> cheat sheet, cover the right column and recite intent + one pro + one con for all five creational patterns.</li>
+    </ul>
+    <div class="books">📖 Head First ch. 5 (Singleton) · Head First ch. 8 (skim ahead)</div>
+  </div>
+
+  <div class="phase-label">Phase 3 — Structural Patterns (Weeks 8–11)</div>
+  <p>Goal: compose objects into larger structures without coupling everything to everything. Site chapter <a href="/structural">4</a>.</p>
+
+  <div class="week"><span class="wk">Week 8</span>
+    <h3>Adapter &amp; Facade</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Adapter — wrapping third-party/legacy interfaces; ports &amp; adapters preview.</li>
+      <li><strong>Wed–Thu:</strong> Facade — simplifying subsystems; your API-client wrapper was already one.</li>
+      <li><strong>Fri:</strong> Project 2: wrap two "external" libraries behind adapters so the core never imports them directly.</li>
+    </ul>
+    <div class="books">📖 Head First ch. 7 (Adapter &amp; Facade) · Dive Into DP entries</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 9</span>
+    <h3>Decorator &amp; Composite</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Decorator — layered behavior; streams; HOCs finally explained properly.</li>
+      <li><strong>Wed–Thu:</strong> Composite — part-whole trees; this is the DOM, your component tree, and every file system.</li>
+      <li><strong>Fri:</strong> Project 2: component tree = Composite; add logging/caching decorators to the data layer.</li>
+    </ul>
+    <div class="books">📖 Head First ch. 3 (Decorator) + ch. 9 second half (Composite) · Dive Into DP entries</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 10</span>
+    <h3>Bridge &amp; Proxy</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Bridge — splitting abstraction from implementation; the "two independent axes of change" test.</li>
+      <li><strong>Wed–Thu:</strong> Proxy — lazy loading, access control, caching; ES <code>Proxy</code>; how Vue/MobX reactivity works.</li>
+      <li><strong>Fri:</strong> Review day: Adapter vs. Bridge vs. Proxy vs. Decorator — the four wrap-something patterns, one table, from memory.</li>
+    </ul>
+    <div class="books">📖 Dive Into DP: Bridge, Proxy · GoF entries</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 11</span>
+    <h3>Flyweight, structural review, project</h3>
+    <ul>
+      <li><strong>Mon:</strong> Flyweight — sharing intrinsic state; string interning; why React elements are cheap.</li>
+      <li><strong>Tue–Thu:</strong> Finish Project 2 milestone: renderer targets (Bridge), lazy asset proxy, full structural refactor.</li>
+      <li><strong>Fri:</strong> Self-test all 12 patterns so far; update your pattern journal.</li>
+    </ul>
+    <div class="books">📖 Catch-up week for the books</div>
+  </div>
+
+  <div class="phase-label">Phase 4 — Behavioral Patterns (Weeks 12–17)</div>
+  <p>Goal: distribute responsibility and communication between objects. The biggest phase — ten patterns. Site chapter <a href="/behavioral">5</a>.</p>
+
+  <div class="week"><span class="wk">Week 12</span>
+    <h3>Strategy &amp; Template Method</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Strategy — the gateway behavioral pattern; in TS/Python it's often just a well-typed function parameter, and that's fine.</li>
+      <li><strong>Wed–Thu:</strong> Template Method — inversion of control in a base class; contrast with passing functions (Strategy) and hooks-style callbacks.</li>
+      <li><strong>Fri:</strong> Project: sorting/filtering strategies in Project 2.</li>
+    </ul>
+    <div class="books">📖 Head First ch. 1 (Strategy — now re-read properly) + ch. 8 (Template Method) · Dive Into DP entries</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 13</span>
+    <h3>Observer &amp; Command</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Observer — pub/sub, event emitters, and how React state subscriptions actually work.</li>
+      <li><strong>Wed–Thu:</strong> Command — actions as objects; undo/redo; task queues; Redux actions finally have a family tree.</li>
+      <li><strong>Fri:</strong> Start <a href="/projects#project-3">Project 3 (Patternboard)</a>: event bus (Observer) + undoable operations (Command).</li>
+    </ul>
+    <div class="books">📖 Head First ch. 2 (Observer) + ch. 6 (Command) · Dive Into DP entries</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 14</span>
+    <h3>State &amp; Iterator</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> State — state machines as objects; contrast with discriminated unions + <code>switch</code> in TS (often better!).</li>
+      <li><strong>Wed–Thu:</strong> Iterator — TS generators and <code>Symbol.iterator</code>; Python's iterator protocol; why both languages absorbed this pattern into syntax.</li>
+      <li><strong>Fri:</strong> Project 3: document/session lifecycle as a state machine.</li>
+    </ul>
+    <div class="books">📖 Head First ch. 10 (State) + ch. 9 first half (Iterator) · Dive Into DP entries</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 15</span>
+    <h3>Chain of Responsibility &amp; Mediator</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Chain of Responsibility — middleware! Express/Koa, event bubbling, validation pipelines.</li>
+      <li><strong>Wed–Thu:</strong> Mediator — centralizing chatty object webs; a form controller; a chat room; how a Redux store mediates.</li>
+      <li><strong>Fri:</strong> Project 3: middleware pipeline for incoming operations.</li>
+    </ul>
+    <div class="books">📖 Dive Into DP entries · GoF entries</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 16</span>
+    <h3>Memento &amp; Visitor</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Memento — snapshots without breaking encapsulation; pairs with Command for undo.</li>
+      <li><strong>Wed–Thu:</strong> Visitor — the hardest GoF pattern; double dispatch; when exhaustive <code>switch</code> on a discriminated union does the same job in TS.</li>
+      <li><strong>Fri:</strong> Project 3: snapshot-based undo alongside command-based undo; compare.</li>
+    </ul>
+    <div class="books">📖 Dive Into DP entries · GoF entries</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 17</span>
+    <h3>Behavioral review &amp; compound patterns</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Head First's compound-patterns chapter; how patterns combine (Observer+Mediator+Command = every app framework).</li>
+      <li><strong>Wed–Thu:</strong> Finish Project 3 core; full pattern inventory of the codebase — label every pattern you used, and every place you chose <em>not</em> to use one.</li>
+      <li><strong>Fri:</strong> Grand self-test: all 23 patterns, intent + pros + cons, from the <a href="/reference">reference</a> sheet.</li>
+    </ul>
+    <div class="books">📖 Head First ch. 12 (Compound Patterns) + ch. 13 (Better Living with Patterns)</div>
+  </div>
+
+  <div class="phase-label">Phase 5 — Design in the Large: DDIA (Weeks 18–22)</div>
+  <p>Goal: zoom out from objects to systems. Site chapter <a href="/data-intensive">6</a>. DDIA is dense — the daily reading block grows, the code-along block shrinks into experiments.</p>
+
+  <div class="week"><span class="wk">Week 18</span>
+    <h3>Reliability, scalability, maintainability</h3>
+    <ul>
+      <li><strong>Mon–Wed:</strong> DDIA ch. 1–2 + site ch. 6 §1. Vocabulary: latency percentiles, fault vs. failure, load parameters.</li>
+      <li><strong>Thu–Fri:</strong> Experiment: add percentile latency metrics + fault injection to Project 3's pipeline.</li>
+    </ul>
+    <div class="books">📖 DDIA (2nd ed.) ch. 1–2</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 19</span>
+    <h3>Data models &amp; query languages</h3>
+    <ul>
+      <li><strong>Mon–Wed:</strong> DDIA ch. 3 + site ch. 6 §2. Relational vs. document vs. graph; normalization; impedance mismatch.</li>
+      <li><strong>Thu–Fri:</strong> Experiment: model Project 3's data three ways (SQL schema, document JSON, graph); write the trade-off memo.</li>
+    </ul>
+    <div class="books">📖 DDIA ch. 3</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 20</span>
+    <h3>Storage engines &amp; encoding</h3>
+    <ul>
+      <li><strong>Mon–Wed:</strong> DDIA ch. 4–5 + site ch. 6 §3. LSM-trees vs. B-trees; indexes; JSON/Protobuf/Avro; schema evolution.</li>
+      <li><strong>Thu–Fri:</strong> Experiment: build a toy append-only KV store with an in-memory index in Python; add compaction if time allows (it's the most fun build of the course).</li>
+    </ul>
+    <div class="books">📖 DDIA ch. 4–5</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 21</span>
+    <h3>Replication &amp; partitioning</h3>
+    <ul>
+      <li><strong>Mon–Wed:</strong> DDIA ch. 6–7 + site ch. 6 §4. Leader/follower, replication lag, partitioning strategies, rebalancing.</li>
+      <li><strong>Thu–Fri:</strong> Experiment: simulate leader/follower replication (two processes + a log) and demonstrate a stale read.</li>
+    </ul>
+    <div class="books">📖 DDIA ch. 6–7</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 22</span>
+    <h3>Transactions, consistency, and the wrap-up</h3>
+    <ul>
+      <li><strong>Mon–Wed:</strong> DDIA ch. 8–9 (transactions + the trouble with distributed systems) + site ch. 6 §5. Read the rest of DDIA as a skim/reference pass.</li>
+      <li><strong>Thu–Fri:</strong> Site ch. 6 §6 — where GoF patterns reappear at scale (Observer→event streams, Command→write-ahead logs, Proxy→caches, Facade→API gateways). Write your own additions to that list.</li>
+    </ul>
+    <div class="books">📖 DDIA ch. 8–9, skim 10–13</div>
+  </div>
+
+  <div class="phase-label">Phase 6 — Capstone &amp; Consolidation (Weeks 23–26)</div>
+  <p>Goal: one system, designed by you, defended in writing. Site chapter <a href="/projects">7</a>.</p>
+
+  <div class="week"><span class="wk">Weeks 23–25</span>
+    <h3>Capstone: a real backend service</h3>
+    <ul>
+      <li>Build the <a href="/projects#capstone">capstone</a>: a small but production-shaped service (TS or Python — your call; port one module to the other language).</li>
+      <li>Week 23: design doc first — data model, API, chosen patterns with justifications, rejected alternatives.</li>
+      <li>Weeks 24–25: implement, test, refactor. Every pattern used must earn its place in a code comment linking back to the design doc.</li>
+    </ul>
+    <div class="books">📖 Start one further-reading book from the <a href="/reference#further-reading">shelf</a> (recommended: <em>A Philosophy of Software Design</em>)</div>
+  </div>
+
+  <div class="week"><span class="wk">Week 26</span>
+    <h3>Consolidation</h3>
+    <ul>
+      <li><strong>Mon–Tue:</strong> Re-read your Week-4 "pattern-free" project. Refactor one module of it with six months of hindsight — or, just as valuable, conclude it didn't need patterns and write down why.</li>
+      <li><strong>Wed:</strong> Final pass through the <a href="/reference">reference</a>; fill every gap in your pattern journal.</li>
+      <li><strong>Thu:</strong> Write the essay: "What I'd tell a React dev about software design" — 1,500 words, publishable.</li>
+      <li><strong>Fri:</strong> Done. Plan what's next from the further-reading shelf.</li>
+    </ul>
+    <div class="books">📖 Your choice</div>
+  </div>
+
+  <div class="page-nav">
+    <a href="/"><span class="dir">Previous</span><br><span class="label">← Home</span></a>
+    <a href="/foundations"><span class="dir">Next</span><br><span class="label">Ch. 1 — Foundations →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Patterns for Dummies — a 6-month path from React dev to software designer</title>
+<meta name="description" content="A guided 6-month curriculum through Dive Into Design Patterns, Head First Design Patterns, the GoF classic, and Designing Data-Intensive Applications — written for TypeScript developers, with equal support for Python.">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/" class="active">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/foundations">1 · Foundations</a>
+      <a href="/principles">2 · Principles</a>
+      <a href="/creational">3 · Creational</a>
+      <a href="/structural">4 · Structural</a>
+      <a href="/behavioral">5 · Behavioral</a>
+      <a href="/data-intensive">6 · Data</a>
+      <a href="/projects">7 · Projects</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="kicker">A six-month study companion</div>
+    <h1>Design Patterns for&nbsp;Dummies</h1>
+    <p class="lede">A guided path from <strong>React/functional frontend developer</strong> to someone who designs maintainable, extensible, testable software on purpose — in TypeScript <em>and</em> Python.</p>
+  </div>
+
+  <h2>What this site is</h2>
+  <p>This is a <strong>reading companion and curriculum</strong>, meant to be read start-to-finish as one cohesive book, alongside four real books:</p>
+  <table>
+    <tr><th>Book</th><th>Role in this curriculum</th></tr>
+    <tr><td><a href="https://refactoring.guru/design-patterns/book">Dive Into Design Patterns</a> (Shvets)</td><td><strong>Your primary text.</strong> Modern, visual, honest about trade-offs. We follow its structure closely.</td></tr>
+    <tr><td><em>Head First Design Patterns</em>, 2nd ed. (Freeman &amp; Robson)</td><td><strong>Your intuition builder.</strong> Read its chapter on a pattern <em>before</em> the formal treatment. It's in Java — this site translates every idea to TypeScript and Python.</td></tr>
+    <tr><td><em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides — "the GoF book")</td><td><strong>Your reference text.</strong> Dense and dated but canonical. Read Chapter 1 early; use the catalog entries as reference, not bedtime reading.</td></tr>
+    <tr><td><a href="https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/"><em>Designing Data-Intensive Applications</em></a>, 2nd ed. (Kleppmann &amp; Riccomini)</td><td><strong>Your zoom-out.</strong> After patterns (design in the small), DDIA teaches design in the large: reliability, data models, replication. Weeks 21–24.</td></tr>
+  </table>
+
+  <h2>Who it's written for</h2>
+  <p>Someone exactly like you: a TypeScript developer who lives in React and functional patterns — components, hooks, immutability, <code>map</code>/<code>filter</code>/<code>reduce</code> — with only tangential backend experience. You don't need OOP background; <a href="/foundations">Chapter 1</a> builds the object-oriented mental model from things you already know (a class is a closure you can inspect; an interface is a Props type for behavior; a Strategy is a callback with a contract).</p>
+  <p>Every pattern and principle gets <strong>two treatments</strong>:</p>
+  <ul>
+    <li><strong>The technical version</strong> — precise vocabulary, UML-ish structure, idiomatic TypeScript and Python implementations.</li>
+    <li><strong>The plain-English version</strong> — a green box after each section that re-explains the core idea, motivation, and trade-off as if to a smart friend who doesn't code.</li>
+  </ul>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Boxes like this one appear after every technical section. If you ever finish a section and can't explain it at a dinner table, the green box is the fallback. If the green box <em>still</em> doesn't land, slow down — that's the signal to re-read, not push forward.</p>
+  </div>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>Purple boxes connect each idea to something you've already used. You've been consuming design patterns for years — React context is Observer + Singleton-ish scoping, higher-order components are Decorators, <code>children</code> composition is Composite. Naming what you already know is half this course.</p>
+  </div>
+
+  <h2>How to use it</h2>
+  <ol>
+    <li><strong>Follow the <a href="/schedule">schedule</a>.</strong> It assumes 3–4 hours/day, 5 days/week, for 26 weeks, and interleaves this site's chapters with book chapters and hands-on project work. Roughly: ⅓ reading, ⅓ coding along, ⅓ project work.</li>
+    <li><strong>Read this site linearly.</strong> Chapters build on each other. Patterns reference principles; the data-intensive chapter references patterns.</li>
+    <li><strong>Type every example twice</strong> — once in TypeScript, once in Python. The point of doing both is to see which parts of a pattern are <em>the idea</em> and which parts are just language ceremony.</li>
+    <li><strong>Build the <a href="/projects">projects</a>.</strong> Patterns learned without a codebase to hurt you are trivia. The project track gives you a growing codebase where each pattern solves a pain you've personally felt.</li>
+    <li><strong>Use the <a href="/reference">reference</a></strong> for the glossary, the pattern cheat sheet (intent, pros, cons, when-to-use for all 23 patterns), and the further-reading list.</li>
+  </ol>
+
+  <h2>The chapters</h2>
+  <div class="card-grid">
+    <a class="card" href="/schedule"><span class="num">PLAN</span><h3>The 26-Week Schedule</h3><p>Day-by-day pacing across all four books, this site, and three mini-projects plus a capstone.</p></a>
+    <a class="card" href="/foundations"><span class="num">CH 1</span><h3>Foundations: OOP for React Developers</h3><p>Objects, classes, interfaces, and polymorphism — mapped from hooks, closures, and props. TS and Python side by side.</p></a>
+    <a class="card" href="/principles"><span class="num">CH 2</span><h3>Design Principles</h3><p>The four pillars, encapsulate-what-varies, composition over inheritance, SOLID, and just enough UML to read the books.</p></a>
+    <a class="card" href="/creational"><span class="num">CH 3</span><h3>Creational Patterns</h3><p>Factory Method, Abstract Factory, Builder, Prototype, Singleton — controlling how objects come into existence.</p></a>
+    <a class="card" href="/structural"><span class="num">CH 4</span><h3>Structural Patterns</h3><p>Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy — composing objects into larger structures.</p></a>
+    <a class="card" href="/behavioral"><span class="num">CH 5</span><h3>Behavioral Patterns</h3><p>Strategy, Observer, Command, State, and six more — how objects communicate and share responsibility.</p></a>
+    <a class="card" href="/data-intensive"><span class="num">CH 6</span><h3>Design in the Large</h3><p>A DDIA companion: reliability, data models, storage, replication — and where the small patterns reappear at scale.</p></a>
+    <a class="card" href="/projects"><span class="num">CH 7</span><h3>The Project Track</h3><p>Three mini-projects and a capstone that force every pattern out of theory and into working code.</p></a>
+    <a class="card" href="/reference"><span class="num">REF</span><h3>Reference</h3><p>Glossary, all-pattern cheat sheet with pros/cons, principles summary, and the further-reading shelf.</p></a>
+  </div>
+
+  <h2>Why patterns, and why now</h2>
+  <p>Frontend work trained you to think in <em>data flow</em>: state in, UI out. That instinct is genuinely valuable — don't lose it. But as you move toward backend systems, long-lived services, and libraries other people depend on, a second skill becomes necessary: designing <em>the seams</em> — the places where code is meant to change, be extended, or be swapped without rewriting everything around it. Design patterns are a catalog of battle-tested seams, plus a shared vocabulary ("just make it a Strategy") that compresses hours of design discussion into a sentence.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A design pattern is a named, reusable answer to a problem that comes up constantly when building software — like standard joinery in carpentry. You could invent your own way to attach a table leg every time, but "mortise and tenon" exists, has known strengths and weaknesses, and every carpenter knows what you mean. This course teaches you the joinery of software, when to use each joint, and — just as important — when a simple nail is fine.</p>
+  </div>
+
+  <div class="page-nav">
+    <span></span>
+    <a href="/schedule"><span class="dir">Next</span><br><span class="label">The 26-Week Schedule →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · a study companion to <a href="https://refactoring.guru/design-patterns/book">Dive Into Design Patterns</a>, Head First Design Patterns, the GoF classic, and DDIA · not affiliated with any of the above
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

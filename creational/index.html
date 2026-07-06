@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch. 3 — Creational Patterns — Design Patterns for Dummies</title>
+<meta name="description" content="Factory Method, Abstract Factory, Builder, Prototype, and Singleton in TypeScript and Python, with plain-English breakdowns, pros and cons.">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/foundations">1 · Foundations</a>
+      <a href="/principles">2 · Principles</a>
+      <a href="/creational" class="active">3 · Creational</a>
+      <a href="/structural">4 · Structural</a>
+      <a href="/behavioral">5 · Behavioral</a>
+      <a href="/data-intensive">6 · Data</a>
+      <a href="/projects">7 · Projects</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Chapter 3 · Weeks 5–7</div>
+  <h1>Creational Patterns</h1>
+  <p class="lede">Five patterns about one question: <strong>who decides which concrete class gets instantiated, and where does that decision live?</strong> Every <code>new Foo()</code> is a hard-coded commitment; creational patterns move that commitment somewhere you can change it.</p>
+
+  <div class="toc">
+    <div class="title">In this chapter</div>
+    <ol>
+      <li><a href="#factory-method">Factory Method</a></li>
+      <li><a href="#abstract-factory">Abstract Factory</a></li>
+      <li><a href="#builder">Builder</a></li>
+      <li><a href="#prototype">Prototype</a></li>
+      <li><a href="#singleton">Singleton</a></li>
+    </ol>
+  </div>
+
+  <h2 id="factory-method">1. Factory Method</h2>
+  <div class="pattern-meta"><span class="tag">Creational</span><span class="tag freq-high">Use constantly</span><span class="tag">a.k.a. Virtual Constructor</span></div>
+  <p class="intent">Define an interface for creating an object, but let subclasses (or a passed-in function) decide which class to instantiate.</p>
+  <p><strong>Problem.</strong> Your notification service does useful work — assembling messages, retry logic, rate limiting — but somewhere inside it says <code>new EmailSender()</code>. Now the whole service is welded to email. Adding SMS means editing the service's guts, violating <a href="/principles#ocp">Open/Closed</a>.</p>
+  <p><strong>Solution.</strong> Keep all the useful logic in a base class, but route the <code>new</code> through an overridable method — the <em>factory method</em>. Subclasses override only that one creation decision.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">interface Sender { deliver(to: string, body: string): Promise&lt;void&gt;; }
+
+abstract class NotificationService {
+  // the factory method — the ONLY thing subclasses decide
+  protected abstract createSender(): Sender;
+
+  async notify(to: string, body: string): Promise&lt;void&gt; {
+    const sender = this.createSender();
+    const trimmed = body.trim();               // shared logic lives here,
+    await this.withRetry(() =&gt; sender.deliver(to, trimmed)); // written once
+  }
+  private async withRetry(fn: () =&gt; Promise&lt;void&gt;, tries = 3) { /* … */ }
+}
+
+class EmailNotifications extends NotificationService {
+  protected createSender() { return new SmtpSender("smtp://mail"); }
+}
+class SmsNotifications extends NotificationService {
+  protected createSender() { return new TwilioSender(process.env.SID!); }
+}</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">from abc import ABC, abstractmethod
+
+class NotificationService(ABC):
+    @abstractmethod
+    def create_sender(self) -> Sender: ...      # the factory method
+
+    def notify(self, to: str, body: str) -> None:
+        sender = self.create_sender()
+        self._with_retry(lambda: sender.deliver(to, body.strip()))
+
+class EmailNotifications(NotificationService):
+    def create_sender(self) -> Sender:
+        return SmtpSender("smtp://mail")</code></pre>
+  <p><strong>The idiomatic shortcut.</strong> In TS/Python, a full subclass is often overkill — a factory <em>function</em> passed as a dependency does the same job with less ceremony. Use the class form when creation needs to vary together with other overridden behavior; use the function when it's just creation:</p>
+  <div><span class="code-label ts">TypeScript — lightweight version</span></div>
+  <pre><code class="language-ts">class NotificationService {
+  constructor(private createSender: () =&gt; Sender) {}  // factory as a prop
+  async notify(to: string, body: string) { /* same as before */ }
+}
+const svc = new NotificationService(() =&gt; new SmtpSender("smtp://mail"));</code></pre>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A pizza chain's headquarters writes one operations manual: take order, prep, bake, box. Step two says "make the pizza <em>your branch's</em> way." HQ never lists every branch's recipes — each branch fills in that single step. The manual is closed to modification; the menu is open to extension. That one overridable step is the factory method.</p>
+  </div>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>A render prop is a factory method: <code>&lt;List renderItem={item =&gt; &lt;Row … /&gt;}&gt;</code> — the list owns iteration and layout (the stable algorithm) and delegates "create the element" to you. <code>React.createElement</code> itself is a factory that decides what to build from the type you pass.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Creator logic decoupled from concrete products (OCP)</li>
+      <li>Single place per variant for construction details (SRP)</li>
+      <li>Easy fake injection in tests</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Subclass-per-variant adds classes fast — prefer the function form when creation is the only variation</li>
+      <li>Indirection: "where does this object actually come from?" takes one extra hop</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 4 · Dive Into DP: Factory Method (its pizza-free truck/ship example is excellent) · GoF p. 107.</p></div>
+
+  <h2 id="abstract-factory">2. Abstract Factory</h2>
+  <div class="pattern-meta"><span class="tag">Creational</span><span class="tag freq-med">Use sometimes</span><span class="tag">a.k.a. Kit</span></div>
+  <p class="intent">Provide an interface for creating <em>families</em> of related objects without specifying their concrete classes.</p>
+  <p><strong>Problem.</strong> Factory Method picks one product. But some products come in matched sets: a dark-theme button must pair with a dark-theme input; a Postgres connection must pair with a Postgres transaction. Mixing families (dark button, light input) is a bug you want the type system to prevent.</p>
+  <p><strong>Solution.</strong> One factory interface with a creation method per product; one concrete factory per family. Choosing the factory chooses the whole family atomically.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">interface Button { render(): string; }
+interface Input  { render(): string; }
+
+interface WidgetFactory {          // the abstract factory: one family, one object
+  createButton(): Button;
+  createInput(): Input;
+}
+
+class DarkFactory implements WidgetFactory {
+  createButton() { return new DarkButton(); }
+  createInput()  { return new DarkInput(); }
+}
+class LightFactory implements WidgetFactory {
+  createButton() { return new LightButton(); }
+  createInput()  { return new LightInput(); }
+}
+
+// Client code can't accidentally mix families:
+function loginForm(ui: WidgetFactory): string {
+  return ui.createInput().render() + ui.createButton().render();
+}
+loginForm(new DarkFactory());   // everything dark, guaranteed</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class WidgetFactory(Protocol):
+    def create_button(self) -> Button: ...
+    def create_input(self) -> Input: ...
+
+class DarkFactory:
+    def create_button(self) -> Button: return DarkButton()
+    def create_input(self) -> Input: return DarkInput()
+
+def login_form(ui: WidgetFactory) -> str:
+    return ui.create_input().render() + ui.create_button().render()</code></pre>
+  <p>Real-world sightings: database driver kits (connection + cursor + transaction per vendor), cloud SDK per provider, cross-platform UI toolkits, test fixtures ("give me a consistent set of fakes").</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A furniture showroom sells by <em>collection</em>: pick "Scandinavian" and the sofa, table, and lamp all match, because they come from the same catalog. Abstract Factory is the catalog. You never pick pieces one by one, so you can never end up with a baroque lamp on a minimalist desk.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Family consistency enforced at compile time</li>
+      <li>Swapping an entire product family is one line at the composition root</li>
+      <li>Concrete classes fully hidden from client code</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Heaviest creational pattern — many interfaces and classes</li>
+      <li>Adding a new <em>product type</em> to the family forces edits to every factory</li>
+      <li>Overkill when there's only one family (a plain module of functions is fine)</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 4 (second half) · Dive Into DP: Abstract Factory · GoF p. 87.</p></div>
+
+  <h2 id="builder">3. Builder</h2>
+  <div class="pattern-meta"><span class="tag">Creational</span><span class="tag freq-med">Use sometimes</span></div>
+  <p class="intent">Construct a complex object step by step, so the same construction process can produce different representations.</p>
+  <p><strong>Problem.</strong> An object needs many parameters, most optional, some interdependent — the "telescoping constructor": <code>new Server(8080, null, null, true, null, 30_000, …)</code>. Unreadable, unorderable, and invalid half-built states leak out.</p>
+  <p><strong>Solution.</strong> A separate builder object collects configuration through chainable named steps, validates, and emits the finished product from <code>build()</code> — the only place a real object is born, so a half-configured thing can never escape.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">class HttpServerBuilder {
+  private port = 8080;
+  private middleware: Middleware[] = [];
+  private tls?: TlsConfig;
+
+  onPort(port: number)      { this.port = port; return this; }
+  use(mw: Middleware)       { this.middleware.push(mw); return this; }
+  withTls(cfg: TlsConfig)   { this.tls = cfg; return this; }
+
+  build(): HttpServer {
+    if (this.tls && this.port === 80) throw new Error("TLS on port 80?");
+    return new HttpServer(this.port, this.middleware, this.tls); // validated, immutable
+  }
+}
+
+const server = new HttpServerBuilder()
+  .onPort(443)
+  .withTls(certs)
+  .use(logger())
+  .use(auth())
+  .build();</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class HttpServerBuilder:
+    def __init__(self) -> None:
+        self._port = 8080
+        self._middleware: list[Middleware] = []
+        self._tls: TlsConfig | None = None
+
+    def on_port(self, port: int) -> "HttpServerBuilder":
+        self._port = port
+        return self
+
+    def use(self, mw: Middleware) -> "HttpServerBuilder":
+        self._middleware.append(mw)
+        return self
+
+    def build(self) -> HttpServer:
+        if self._tls and self._port == 80:
+            raise ValueError("TLS on port 80?")
+        return HttpServer(self._port, self._middleware, self._tls)</code></pre>
+  <p><strong>Honest check for your languages:</strong> named/keyword arguments already solve the <em>readability</em> half — <code>HttpServer(port=443, tls=certs)</code> is fine, and in TS an options object with defaults is usually enough. Reach for a real Builder when construction is <em>multi-step and stateful</em> (accumulating middleware, assembling a query), when validation spans several fields, or when the same steps must produce different outputs (the GoF "director" case — one <code>QueryBuilder</code> emitting SQL <em>or</em> an ORM call). You've met this API shape in the wild: Prisma/Knex query builders, <code>yargs</code>, ESBuild configs.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Ordering a custom sandwich: you don't recite thirty ingredients in one breath in a fixed order — you walk the counter saying "that bread, that cheese, no onions," and the sandwich only exists when they wrap it. The wrap step is <code>build()</code>: nothing half-made ever leaves the counter, and the same walk-through could produce a sandwich, a wrap, or a salad.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Readable, order-free, step-by-step construction</li>
+      <li>Cross-field validation in one place; product can be immutable</li>
+      <li>Same steps → different representations (director)</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>A whole extra class to maintain per product</li>
+      <li>Usually unnecessary in TS/Python — options objects and kwargs cover the simple cases</li>
+      <li>Mutable builder state can be reused accidentally between builds</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Dive Into DP: Builder (the house/director example) · GoF p. 97. Head First skips Builder in the main flow — its appendix covers it.</p></div>
+
+  <h2 id="prototype">4. Prototype</h2>
+  <div class="pattern-meta"><span class="tag">Creational</span><span class="tag freq-low">Use rarely</span><span class="tag">a.k.a. Clone</span></div>
+  <p class="intent">Create new objects by copying an existing, pre-configured instance instead of building from scratch.</p>
+  <p><strong>Problem.</strong> An object is expensive or intricate to configure (loaded rules, parsed templates, tuned parameters), and you need many near-identical copies — or you need copies of objects whose concrete class you don't even know (you only hold an interface).</p>
+  <p><strong>Solution.</strong> The object exposes <code>clone()</code> and takes responsibility for copying itself correctly — including its private state, which outsiders couldn't copy anyway.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">interface Cloneable&lt;T&gt; { clone(): T; }
+
+class EnemyTemplate implements Cloneable&lt;EnemyTemplate&gt; {
+  constructor(
+    public hp: number,
+    public speed: number,
+    private lootTable: Map&lt;string, number&gt;,   // private — only clone() can copy it
+  ) {}
+
+  clone(): EnemyTemplate {
+    return new EnemyTemplate(this.hp, this.speed, new Map(this.lootTable));
+  }
+}
+
+const goblin = loadFromConfig("goblin");        // expensive, done once
+const wave = Array.from({ length: 20 }, () =&gt; goblin.clone()); // cheap ×20</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">import copy
+
+class EnemyTemplate:
+    def __init__(self, hp: int, speed: float, loot: dict[str, float]):
+        self.hp, self.speed, self._loot = hp, speed, loot
+
+    def clone(self) -> "EnemyTemplate":
+        return copy.deepcopy(self)      # Python hands you the machinery
+
+goblin = load_from_config("goblin")
+wave = [goblin.clone() for _ in range(20)]</code></pre>
+  <p><strong>The landmine is shallow vs. deep.</strong> A shallow copy shares nested objects with the original — mutate the clone's loot table and you've mutated the template's. TS: <code>structuredClone()</code> deep-copies data (but not class instances' prototypes — hence hand-written <code>clone()</code>); spread <code>{...obj}</code> is shallow. Python: <code>copy.copy</code> vs. <code>copy.deepcopy</code>, and <code>__copy__</code>/<code>__deepcopy__</code> for custom control. Your React immutable-update habits made you an expert on exactly this bug.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Instead of baking each new cake from raw ingredients, keep one perfect display cake and photocopy it. The catch: if the copy is "shallow," the two cakes share one set of candles — relight the copy's and the original's flicker too. Ask for a deep copy when the copies must live independent lives.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Copies without coupling to concrete classes</li>
+      <li>Amortizes expensive initialization</li>
+      <li>Pre-configured prototypes can replace subclass zoos</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Deep-copying object graphs with cycles is genuinely tricky</li>
+      <li>Shallow/deep confusion causes quiet shared-state bugs</li>
+      <li>Rare in TS/Python outside games, editors, and config templating</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Dive Into DP: Prototype · GoF p. 117 (its registry variant is worth a skim).</p></div>
+
+  <h2 id="singleton">5. Singleton</h2>
+  <div class="pattern-meta"><span class="tag">Creational</span><span class="tag freq-low">Handle with care</span></div>
+  <p class="intent">Ensure a class has exactly one instance and provide a global point of access to it.</p>
+  <p><strong>Problem.</strong> Some things really are one-per-process: the config, the connection pool, the logger. Creating a second connection pool by accident is a real bug.</p>
+  <p><strong>Solution (classic).</strong> Private constructor + static accessor that lazily creates and caches the sole instance.</p>
+  <div><span class="code-label ts">TypeScript — classic form (know it; rarely write it)</span></div>
+  <pre><code class="language-ts">class ConnectionPool {
+  private static instance: ConnectionPool | null = null;
+  private constructor(private url: string) {}   // nobody else can `new` it
+
+  static getInstance(): ConnectionPool {
+    ConnectionPool.instance ??= new ConnectionPool(process.env.DB_URL!);
+    return ConnectionPool.instance;
+  }
+}</code></pre>
+  <div><span class="code-label py">Python — module-level instance (the idiomatic form)</span></div>
+  <pre><code class="language-python"># pool.py — Python modules are singletons already: imported once, cached forever
+class ConnectionPool:
+    def __init__(self, url: str) -> None: ...
+
+pool = ConnectionPool(os.environ["DB_URL"])
+# elsewhere: from pool import pool</code></pre>
+  <p>ES modules give TypeScript the same free ride: <code>export const pool = new ConnectionPool(…)</code> is evaluated once and cached by the module system. If you need a singleton, this is the form to use in both languages.</p>
+  <div class="callout warn">
+    <div class="title">Why this pattern is on probation</div>
+    <p>Singleton solves "exactly one instance" but smuggles in <strong>global state</strong>: every user of <code>getInstance()</code> has a hidden dependency invisible in its signature, tests can't substitute a fake without hacks, test cases bleed state into each other, and "one per process" becomes a lie the day you need one-per-tenant or one-per-request. The modern compromise: it's fine for <em>stateless or effectively-immutable</em> things (config, logger), but anything with mutable state should be created once at your composition root and <a href="/foundations#di">injected</a> — you get "exactly one in practice" without the global access. When you see <code>getInstance()</code> sprinkled through a codebase, read it as a dependency graph nobody wrote down.</p>
+  </div>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A singleton is like having exactly one shared kitchen for an office. One kitchen is fine — the trouble is the <em>access rule</em>: anyone from any floor can wander in unannounced and rearrange it, and you can never tell, reading a team's schedule, whether their work secretly depends on the kitchen's state. The fix isn't more kitchens; it's making every team list the kitchen on their requirements sheet (dependency injection), so the dependency is visible.</p>
+  </div>
+  <div class="pros-cons">
+    <div class="pros"><div class="head">Pros</div><ul>
+      <li>Guarantees single instance; lazy initialization</li>
+      <li>Legitimately right for config, loggers, caches, pools</li>
+      <li>Module-scope version is idiomatic and simple in TS/Python</li>
+    </ul></div>
+    <div class="cons"><div class="head">Cons</div><ul>
+      <li>Hidden global dependencies — signatures lie</li>
+      <li>Hostile to testing (shared state across tests)</li>
+      <li>Scope requirements change (per-request, per-tenant) and strand you</li>
+      <li>Often masks a design that just needed DI</li>
+    </ul></div>
+  </div>
+  <div class="callout read"><div class="title">Read along</div><p>Head First ch. 5 (including the threading discussion — read it as "why this is harder than it looks") · Dive Into DP: Singleton · GoF p. 127.</p></div>
+
+  <hr>
+  <h2>Chapter checkpoint</h2>
+  <ul>
+    <li>Factory Method vs. Abstract Factory in one line each — and when a plain factory <em>function</em> beats both.</li>
+    <li>What bug does Builder's <code>build()</code> step make impossible?</li>
+    <li>Shallow vs. deep copy: describe a bug each one causes.</li>
+    <li>Defend and prosecute Singleton in two sentences each.</li>
+    <li>Project task: in <a href="/projects#project-1">Taskline</a>, output renderers should now come from a factory, and config should be one injected object — not a global.</li>
+  </ul>
+
+  <div class="page-nav">
+    <a href="/principles"><span class="dir">Previous</span><br><span class="label">← Ch. 2 — Principles</span></a>
+    <a href="/structural"><span class="dir">Next</span><br><span class="label">Ch. 4 — Structural Patterns →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

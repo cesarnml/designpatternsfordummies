@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch. 1 — Foundations: OOP for React Developers — Design Patterns for Dummies</title>
+<meta name="description" content="Objects, classes, encapsulation, interfaces, inheritance, and polymorphism — explained from a React/functional TypeScript background, with Python side by side.">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/foundations" class="active">1 · Foundations</a>
+      <a href="/principles">2 · Principles</a>
+      <a href="/creational">3 · Creational</a>
+      <a href="/structural">4 · Structural</a>
+      <a href="/behavioral">5 · Behavioral</a>
+      <a href="/data-intensive">6 · Data</a>
+      <a href="/projects">7 · Projects</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Chapter 1 · Weeks 1–2</div>
+  <h1>Foundations: OOP for React Developers</h1>
+  <p class="lede">You already know most of this — under different names. This chapter maps objects, classes, interfaces, and polymorphism onto the closures, props, and callbacks you use every day, in TypeScript and Python simultaneously.</p>
+
+  <div class="toc">
+    <div class="title">In this chapter</div>
+    <ol>
+      <li><a href="#why">Why objects at all?</a></li>
+      <li><a href="#classes">Objects and classes</a></li>
+      <li><a href="#encapsulation">Encapsulation: the private keyword is a feature</a></li>
+      <li><a href="#interfaces">Interfaces: Props types for behavior</a></li>
+      <li><a href="#python">The Python side: protocols and ABCs</a></li>
+      <li><a href="#inheritance">Inheritance mechanics</a></li>
+      <li><a href="#polymorphism">Polymorphism: the payoff</a></li>
+      <li><a href="#di">Program to an interface = dependency injection</a></li>
+      <li><a href="#rosetta">The FP ↔ OOP Rosetta stone</a></li>
+    </ol>
+  </div>
+
+  <h2 id="why">1. Why objects at all?</h2>
+  <p>Your React instincts say: data flows one way, state is immutable, behavior lives in pure functions, and shared mutable state is the enemy. Those instincts are <em>correct</em> — for rendering UIs. Rendering is a pipeline: state in, tree out.</p>
+  <p>But a lot of software isn't a pipeline. A database connection, a payment session, a game entity, a long-running import job — these things have <strong>identity</strong> (this connection, not connections in general), <strong>lifecycle</strong> (opened → used → closed), and <strong>invariants</strong> (a closed connection must never send). When state, identity, and the rules governing them belong together, an object is the natural unit: it bundles the state with the only functions allowed to touch it.</p>
+  <p>The GoF book, Head First, and Dive Into Design Patterns all assume you think this way natively. Two weeks here buys you six months of easier reading.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Functional style treats a program like a factory line: raw material goes in, product comes out, nothing on the line remembers anything. Object style treats a program like a staff of specialists: each one remembers their own affairs and you talk to them through a defined role. Factory lines are great for transforming data. Specialists are great when something has to <em>live</em> for a while, remember things, and enforce rules about itself. Real systems need both, and this course teaches you the second one.</p>
+  </div>
+
+  <h2 id="classes">2. Objects and classes</h2>
+  <p>Here's the bridge: <strong>you already write object factories</strong>. A closure over mutable state <em>is</em> an object, minus the ceremony:</p>
+  <div><span class="code-label ts">TypeScript — what you write today</span></div>
+  <pre><code class="language-ts">function createCounter(start = 0) {
+  let count = start;                 // private state, via closure
+  return {
+    increment: () =&gt; ++count,        // methods, via captured scope
+    get value() { return count; },
+  };
+}
+const c = createCounter();
+c.increment();
+c.value; // 1 — and nobody outside can touch `count` directly</code></pre>
+  <p>A class is the same machine with the parts labeled. The constructor is the factory body, fields are the closed-over variables, and methods are the returned functions:</p>
+  <div><span class="code-label ts">TypeScript — the same thing as a class</span></div>
+  <pre><code class="language-ts">class Counter {
+  private count: number;             // closed-over variable → private field
+
+  constructor(start = 0) {           // factory body → constructor
+    this.count = start;
+  }
+
+  increment(): number {              // returned function → method
+    return ++this.count;
+  }
+
+  get value(): number {
+    return this.count;
+  }
+}
+const c = new Counter();</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class Counter:
+    def __init__(self, start: int = 0) -> None:
+        self._count = start          # leading underscore = "private by convention"
+
+    def increment(self) -> int:
+        self._count += 1
+        return self._count
+
+    @property
+    def value(self) -> int:          # like a TS getter
+        return self._count
+
+c = Counter()
+c.increment()
+c.value  # 1</code></pre>
+  <p>Vocabulary you'll see constantly in the books: a <strong>class</strong> is the blueprint; an <strong>object</strong> (or <strong>instance</strong>) is one concrete thing built from it; <strong>fields/attributes</strong> are its state; <strong>methods</strong> are its behavior; <code>this</code>/<code>self</code> is just "the instance this method was called on."</p>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>A class is to an object what a component is to a rendered instance. <code>useState</code> inside a component ≈ a private field; the component's callbacks ≈ methods. The difference: React throws instances away and rebuilds from state every render. OO keeps the instance alive and mutates it deliberately. Different lifecycle philosophy, same "state + behavior bundled" idea.</p>
+  </div>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A class is a cookie cutter; objects are the cookies. Each cookie carries its own sprinkles (state), but the shape and the rules (methods) come from the cutter. <code>this</code>/<code>self</code> just means "this particular cookie."</p>
+  </div>
+
+  <h2 id="encapsulation">3. Encapsulation: <code>private</code> is a feature</h2>
+  <p><strong>Encapsulation</strong> means an object's internal state can only change through its methods — the methods are the border checkpoint where invariants get enforced.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">class BankAccount {
+  private balance = 0;   // compile-time privacy (use #balance for runtime privacy)
+
+  deposit(amount: number): void {
+    if (amount &lt;= 0) throw new Error("Deposit must be positive");
+    this.balance += amount;
+  }
+
+  withdraw(amount: number): void {
+    if (amount &gt; this.balance) throw new Error("Insufficient funds");
+    this.balance -= amount;
+  }
+
+  get statement(): string {
+    return `Balance: $${this.balance.toFixed(2)}`;
+  }
+}</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class BankAccount:
+    def __init__(self) -> None:
+        self._balance = 0.0
+
+    def deposit(self, amount: float) -> None:
+        if amount <= 0:
+            raise ValueError("Deposit must be positive")
+        self._balance += amount
+
+    def withdraw(self, amount: float) -> None:
+        if amount > self._balance:
+            raise ValueError("Insufficient funds")
+        self._balance -= amount</code></pre>
+  <p>Because <em>every</em> path to <code>balance</code> goes through two methods, the invariant "balance never goes negative" is checkable by reading ~15 lines. If <code>balance</code> were a public field, the invariant would depend on every file in the codebase behaving. That's the entire trade: <strong>encapsulation shrinks the amount of code you must read to trust an invariant.</strong></p>
+  <p>Note Python's culture differs from TypeScript's: there is no enforced <code>private</code>. A single underscore (<code>_balance</code>) says "internal — touch at your own risk," and the community respects it. Same goal, enforced socially instead of by the compiler.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Encapsulation is putting your cash in a bank instead of on the kitchen table. On the table, anyone can take it and you'd have to interrogate the whole household to know why the count is off. In the bank, every change goes through a teller who follows rules and keeps a record. The teller window is the object's methods.</p>
+  </div>
+
+  <h2 id="interfaces">4. Interfaces: Props types for behavior</h2>
+  <p>You already use interfaces to describe <em>data shapes</em> (props). OO uses them to describe <em>capabilities</em>: a set of method signatures with no implementation. Anything that implements them is substitutable.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">interface Storage {
+  save(key: string, value: string): Promise&lt;void&gt;;
+  load(key: string): Promise&lt;string | null&gt;;
+}
+
+class FileStorage implements Storage {
+  async save(key: string, value: string) { /* write to disk */ }
+  async load(key: string) { /* read from disk */ return null; }
+}
+
+class MemoryStorage implements Storage {
+  private data = new Map&lt;string, string&gt;();
+  async save(key: string, value: string) { this.data.set(key, value); }
+  async load(key: string) { return this.data.get(key) ?? null; }
+}
+
+// Callers depend on the capability, not the concrete class:
+async function backup(storage: Storage, entries: [string, string][]) {
+  for (const [k, v] of entries) await storage.save(k, v);
+}</code></pre>
+  <p><code>backup</code> works with files, memory, S3, or a test fake — it can't tell the difference, <em>by design</em>. TypeScript is <strong>structurally typed</strong>: any object with matching <code>save</code>/<code>load</code> satisfies <code>Storage</code> even without <code>implements</code>. The <code>implements</code> clause is documentation plus an early error if you drift.</p>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>An interface is a Props type for behavior. When you type <code>onSubmit: (data: Form) =&gt; Promise&lt;void&gt;</code>, the button doesn't care who handles the submit — that's a one-method interface. OO interfaces are the same contract idea scaled to objects with several related methods and internal state.</p>
+  </div>
+
+  <h2 id="python">5. The Python side: protocols and ABCs</h2>
+  <p>Python gives you two ways to say "anything with these methods":</p>
+  <div><span class="code-label py">Python — Protocol (structural, like TypeScript)</span></div>
+  <pre><code class="language-python">from typing import Protocol
+
+class Storage(Protocol):
+    def save(self, key: str, value: str) -> None: ...
+    def load(self, key: str) -> str | None: ...
+
+class MemoryStorage:                    # note: no inheritance needed
+    def __init__(self) -> None:
+        self._data: dict[str, str] = {}
+    def save(self, key: str, value: str) -> None:
+        self._data[key] = value
+    def load(self, key: str) -> str | None:
+        return self._data.get(key)
+
+def backup(storage: Storage, entries: list[tuple[str, str]]) -> None:
+    for k, v in entries:
+        storage.save(k, v)              # type-checks: MemoryStorage matches</code></pre>
+  <div><span class="code-label py">Python — ABC (nominal, explicit registration)</span></div>
+  <pre><code class="language-python">from abc import ABC, abstractmethod
+
+class Storage(ABC):
+    @abstractmethod
+    def save(self, key: str, value: str) -> None: ...
+    @abstractmethod
+    def load(self, key: str) -> str | None: ...
+
+class FileStorage(Storage):             # must inherit and implement, or
+    ...                                 # instantiation raises TypeError</code></pre>
+  <p>Rule of thumb used throughout this site: <strong><code>Protocol</code> when you own the caller</strong> (duck typing with type-checker support — most Pythonic), <strong>ABC when you own a framework</strong> and want to force subclasses to implement specific hooks, possibly with shared helper methods in the base.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>An interface is a job description, not an employee. "Must be able to save and load." The hiring manager (your function) reads only the job description; anyone who can do those duties gets the job — a filing cabinet, a sticky note, a warehouse. Later chapters are largely about inventing good job descriptions.</p>
+  </div>
+
+  <h2 id="inheritance">6. Inheritance mechanics</h2>
+  <p>Inheritance lets a class reuse and extend another. You need to <em>read</em> it fluently because the books use it everywhere — even though modern practice (and <a href="/principles">Chapter 2</a>) says to reach for composition first.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">abstract class Notification {
+  constructor(protected recipient: string) {}   // protected: subclasses may read
+
+  send(body: string): void {
+    console.log(`[${this.channel()}] to ${this.recipient}: ${this.format(body)}`);
+  }
+
+  protected format(body: string): string { return body; }  // overridable default
+  protected abstract channel(): string;                     // must override
+}
+
+class EmailNotification extends Notification {
+  protected channel() { return "email"; }
+  protected format(body: string) { return `&lt;html&gt;${body}&lt;/html&gt;`; }
+}
+
+class SmsNotification extends Notification {
+  protected channel() { return "sms"; }
+  protected format(body: string) { return body.slice(0, 160); }
+}</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">from abc import ABC, abstractmethod
+
+class Notification(ABC):
+    def __init__(self, recipient: str) -> None:
+        self.recipient = recipient
+
+    def send(self, body: str) -> None:
+        print(f"[{self.channel()}] to {self.recipient}: {self.format(body)}")
+
+    def format(self, body: str) -> str:      # overridable default
+        return body
+
+    @abstractmethod
+    def channel(self) -> str: ...             # must override
+
+class SmsNotification(Notification):
+    def channel(self) -> str:
+        return "sms"
+    def format(self, body: str) -> str:
+        return body[:160]</code></pre>
+  <p>Key mechanics: <code>extends</code>/parentheses declare the parent; <code>super()</code> reaches the parent's version; <code>protected</code> (TS) means "visible to subclasses but not outsiders"; <code>abstract</code> means "subclass must fill this in." Notice the shape of <code>send()</code>: the parent owns the skeleton, children fill in the steps. Remember that shape — it returns as the <a href="/behavioral#template-method">Template Method</a> pattern.</p>
+  <div class="callout warn">
+    <div class="title">A warning you'll hear again</div>
+    <p>Inheritance is the strongest coupling two classes can have: children depend on parents' internals, and a parent change ripples into every descendant. It's the right tool for genuine "is-a, forever" relationships and framework hook points — and the wrong tool for most code reuse. Chapter 2 makes this precise.</p>
+  </div>
+
+  <h2 id="polymorphism">7. Polymorphism: the payoff</h2>
+  <p><strong>Polymorphism</strong>: code written against a parent type or interface automatically works with every implementation — including ones written years later, in other packages, by other people.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">const outbox: Notification[] = [
+  new EmailNotification("ada@example.com"),
+  new SmsNotification("+15550100"),
+];
+
+for (const n of outbox) n.send("Server on fire");
+// [email] to ada@example.com: &lt;html&gt;Server on fire&lt;/html&gt;
+// [sms] to +15550100: Server on fire</code></pre>
+  <p>The loop contains no <code>if (type === "email")</code>. Each object carries its own behavior, so <em>dispatch happens by construction, not by branching</em>. To add a Slack notification, you write one new class — the loop, and everything like it, is untouched. That property has a name (<a href="/principles#ocp">Open/Closed</a>) and most of the 23 patterns exist to create it in different situations.</p>
+  <p>Contrast the functional alternative you'd write today: a discriminated union plus a <code>switch</code>. That centralizes behavior by <em>operation</em> (easy to add operations, hard to add variants); polymorphism centralizes by <em>variant</em> (easy to add variants, hard to add operations). Neither wins universally — knowing which axis of your program changes more often <em>is</em> the design decision. This tension is called the <em>expression problem</em>, and it resurfaces at <a href="/behavioral#visitor">Visitor</a>.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Polymorphism means you can shout "everyone, send!" at a mixed crowd and each member does it their own way — the emailer emails, the texter texts. You don't check IDs and give per-person instructions. New kinds of members can join the crowd forever without your announcement changing.</p>
+  </div>
+
+  <h2 id="di">8. Program to an interface = dependency injection</h2>
+  <p>The books' mantra "program to an interface, not an implementation" cashes out as a habit you already half-know from testing: <strong>accept dependencies through the constructor, typed as interfaces</strong>.</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">class ReportService {
+  // Depends on capabilities, not on concrete classes:
+  constructor(
+    private storage: Storage,
+    private notifier: Notification,
+  ) {}
+
+  async publish(report: string): Promise&lt;void&gt; {
+    await this.storage.save(`report-${Date.now()}`, report);
+    this.notifier.send("New report published");
+  }
+}
+
+// Production wiring:
+const svc = new ReportService(new FileStorage(), new EmailNotification("team@co"));
+// Test wiring — no mocking library required:
+const test = new ReportService(new MemoryStorage(), new FakeNotification());</code></pre>
+  <p>This is <strong>dependency injection</strong> (DI) in its entirety — no framework needed. The class states <em>what it needs</em>; someone outside decides <em>which concrete thing satisfies it</em>. Every pattern chapter ahead assumes this move is second nature.</p>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>This is props-down for services. A component receives <code>onSave</code> instead of importing the API client; a class receives <code>storage</code> instead of instantiating <code>FileStorage</code> itself. Context providers are the React version of the "production wiring" block: composition root at the top, consumers stay ignorant below.</p>
+  </div>
+
+  <h2 id="rosetta">9. The FP ↔ OOP Rosetta stone</h2>
+  <p>Keep this table nearby all six months. Most patterns have a functional cousin you already use; the OO version earns its keep when the strategy needs <em>state, multiple related methods, or a lifecycle</em>.</p>
+  <table>
+    <tr><th>You know it as…</th><th>OO name</th><th>The OO version adds…</th></tr>
+    <tr><td>Callback / function prop</td><td><a href="/behavioral#strategy">Strategy</a></td><td>Named contract; several related methods; swappable state</td></tr>
+    <tr><td>Higher-order component / function wrapper</td><td><a href="/structural#decorator">Decorator</a></td><td>Stacking at runtime; same interface in and out</td></tr>
+    <tr><td>Event emitter / <code>addEventListener</code></td><td><a href="/behavioral#observer">Observer</a></td><td>Explicit subscribe/unsubscribe lifecycle</td></tr>
+    <tr><td>Redux action + dispatch</td><td><a href="/behavioral#command">Command</a></td><td>Undo, queueing, logging as first-class objects</td></tr>
+    <tr><td>Express/Koa middleware</td><td><a href="/behavioral#chain-of-responsibility">Chain of Responsibility</a></td><td>Handlers that decide to handle or pass along</td></tr>
+    <tr><td>Generator / <code>for…of</code></td><td><a href="/behavioral#iterator">Iterator</a></td><td>(Nothing — the languages absorbed this one)</td></tr>
+    <tr><td>Discriminated union + <code>switch</code></td><td><a href="/behavioral#state">State</a> / <a href="/behavioral#visitor">Visitor</a></td><td>Behavior attached to variants; open to new variants</td></tr>
+    <tr><td>Module with memoized instance</td><td><a href="/creational#singleton">Singleton</a></td><td>(Mostly regret — see the pattern's cons)</td></tr>
+    <tr><td>Factory function</td><td><a href="/creational#factory-method">Factory Method</a></td><td>Subclasses choose what gets created</td></tr>
+    <tr><td>API client wrapper module</td><td><a href="/structural#facade">Facade</a></td><td>One simple face over a messy subsystem</td></tr>
+  </table>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>You've been eating this food for years — you're just learning the menu names. That matters for two reasons: names let teams discuss design in shorthand, and the formal versions come with documented trade-offs, so you inherit decades of "here's when this goes wrong" instead of rediscovering it in production.</p>
+  </div>
+
+  <div class="callout read">
+    <div class="title">Read along</div>
+    <p><strong>Dive Into DP:</strong> "Basics of OOP" section. <strong>Head First:</strong> the intro ("Who is this book for") and skim ch. 1 for style. <strong>GoF:</strong> ch. 1 §1.1–1.6 — read slowly in Week 2; it defines class vs. interface inheritance, "program to an interface," and "favor composition" with surprising clarity for 1994.</p>
+  </div>
+
+  <div class="page-nav">
+    <a href="/schedule"><span class="dir">Previous</span><br><span class="label">← The Schedule</span></a>
+    <a href="/principles"><span class="dir">Next</span><br><span class="label">Ch. 2 — Design Principles →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

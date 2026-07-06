@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch. 2 — Design Principles — Design Patterns for Dummies</title>
+<meta name="description" content="Encapsulate what varies, composition over inheritance, SOLID, and a UML crash course — in TypeScript and Python, with plain-English breakdowns.">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/foundations">1 · Foundations</a>
+      <a href="/principles" class="active">2 · Principles</a>
+      <a href="/creational">3 · Creational</a>
+      <a href="/structural">4 · Structural</a>
+      <a href="/behavioral">5 · Behavioral</a>
+      <a href="/data-intensive">6 · Data</a>
+      <a href="/projects">7 · Projects</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Chapter 2 · Weeks 3–4</div>
+  <h1>Design Principles</h1>
+  <p class="lede">Patterns are recipes; principles are taste. Every one of the 23 patterns ahead is a mechanical application of the handful of ideas on this page.</p>
+
+  <div class="toc">
+    <div class="title">In this chapter</div>
+    <ol>
+      <li><a href="#varies">Encapsulate what varies</a></li>
+      <li><a href="#composition">Composition over inheritance</a></li>
+      <li><a href="#solid">SOLID, one principle at a time</a></li>
+      <li><a href="#uml">Just enough UML to read the books</a></li>
+      <li><a href="#judgment">The judgment layer: when NOT to design</a></li>
+    </ol>
+  </div>
+
+  <h2 id="varies">1. Encapsulate what varies</h2>
+  <p>The master principle — Head First calls it out on page one, and every pattern is a variation of it: <strong>find the part of your code that changes for different reasons than the rest, and pull it behind an interface so changes stay contained.</strong></p>
+  <p>Diagnostic: look at your git history. The file everyone keeps editing for unrelated reasons is the file where variation hasn't been separated out. Classic smell — a growing conditional:</p>
+  <div><span class="code-label ts">TypeScript — before: variation inlined</span></div>
+  <pre><code class="language-ts">function price(order: Order): number {
+  let total = order.subtotal;
+  // every new customer type = another edit to this function, forever
+  if (order.customer.type === "vip") total *= 0.8;
+  else if (order.customer.type === "employee") total *= 0.7;
+  else if (order.customer.type === "partner") total *= 0.85;
+  return total;
+}</code></pre>
+  <div><span class="code-label ts">TypeScript — after: variation extracted</span></div>
+  <pre><code class="language-ts">interface DiscountPolicy {
+  apply(subtotal: number): number;
+}
+
+class VipDiscount implements DiscountPolicy {
+  apply(subtotal: number) { return subtotal * 0.8; }
+}
+class NoDiscount implements DiscountPolicy {
+  apply(subtotal: number) { return subtotal; }
+}
+
+function price(order: Order, policy: DiscountPolicy): number {
+  return policy.apply(order.subtotal);   // stable forever
+}</code></pre>
+  <p>The stable part (<code>price</code>) and the volatile part (policies) now change independently. You just derived the <a href="/behavioral#strategy">Strategy pattern</a> from first principles — most patterns fall out of this move applied to different kinds of variation: <em>what varies is the object being created</em> → factories; <em>what varies is the reaction to an event</em> → Observer; <em>what varies is a step in an algorithm</em> → Template Method.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Keep the stuff that changes away from the stuff that doesn't — like a house putting wiring behind removable panels rather than inside poured concrete. You expect to rewire someday; you don't expect to move the foundation. Code that mixes the two forces you to jackhammer concrete every time a light switch moves.</p>
+  </div>
+
+  <h2 id="composition">2. Composition over inheritance</h2>
+  <p>Two ways to build a class from existing behavior: <strong>inherit</strong> it ("is-a") or <strong>hold a reference</strong> to an object that provides it ("has-a") and delegate. The principle: <em>prefer has-a</em>. Here's why, via the standard combinatorial trap:</p>
+  <div><span class="code-label ts">TypeScript — the inheritance trap</span></div>
+  <pre><code class="language-ts">class Report {}
+class PdfReport extends Report {}
+class CsvReport extends Report {}
+// New requirement: encrypted variants of each…
+class EncryptedPdfReport extends PdfReport {}
+class EncryptedCsvReport extends CsvReport {}
+// Then compressed. Then signed. Every new axis DOUBLES the class count.</code></pre>
+  <div><span class="code-label ts">TypeScript — composition: axes become fields</span></div>
+  <pre><code class="language-ts">interface Format   { render(data: Data): Buffer; }
+interface Transform{ apply(bytes: Buffer): Buffer; }
+
+class Report {
+  constructor(
+    private format: Format,             // axis 1: has-a format
+    private transforms: Transform[] = [] // axis 2: has-a pipeline
+  ) {}
+  produce(data: Data): Buffer {
+    return this.transforms.reduce((b, t) =&gt; t.apply(b), this.format.render(data));
+  }
+}
+
+// N formats + M transforms = N + M small classes, combined at runtime:
+const report = new Report(new Pdf(), [new Encrypt(key), new Gzip()]);</code></pre>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class Report:
+    def __init__(self, format: Format, transforms: list[Transform] = []):
+        self._format = format
+        self._transforms = list(transforms)
+
+    def produce(self, data: Data) -> bytes:
+        out = self._format.render(data)
+        for t in self._transforms:
+            out = t.apply(out)
+        return out</code></pre>
+  <p>Inheritance multiplies (N×M classes); composition adds (N+M) and lets you combine at <em>runtime</em>. Inheritance also welds you to the parent's internals — the <em>fragile base class</em> problem, where an innocent parent refactor breaks children that depended on its call order. Composition only touches the public interface.</p>
+  <p>When inheritance <em>is</em> right: genuine, permanent is-a relationships with shallow hierarchies (an <code>HttpError</code> is an <code>Error</code>), and framework hook points (<a href="/behavioral#template-method">Template Method</a>). Depth of one, rarely two. If you're overriding a method to <em>cancel</em> parent behavior, it was never is-a.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Inheritance is deciding what something <em>is</em> at birth, permanently — a Swiss-army knife with the blades welded on. Composition is a toolbox — you drop in the screwdriver you need today and swap it tomorrow. Both cut; only one adapts. Buy toolboxes.</p>
+  </div>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>React fought this war in 2016 and composition won: mixins (inheritance-flavored reuse) were deprecated in favor of composition via <code>children</code>, HOCs, and hooks. "Favor composition over inheritance" is literally in the old React docs. Your instincts here are already correct — this section just gives you the vocabulary for the backend version.</p>
+  </div>
+
+  <h2 id="solid">3. SOLID, one principle at a time</h2>
+  <p>Five principles, one theme: <strong>limit the blast radius of change.</strong></p>
+
+  <h3 id="srp">S — Single Responsibility Principle</h3>
+  <p><em>A class should have only one reason to change</em> — "reason" meaning a stakeholder or concern, not a method count. An <code>Invoice</code> that computes totals (business rules), saves itself (persistence), and renders PDFs (presentation) will be edited by three different kinds of change forever. Split it:</p>
+  <div><span class="code-label py">Python</span></div>
+  <pre><code class="language-python">class Invoice:                    # changes when BUSINESS RULES change
+    def total(self) -> Decimal: ...
+
+class InvoiceRepository:          # changes when STORAGE changes
+    def save(self, invoice: Invoice) -> None: ...
+
+class InvoicePdfRenderer:         # changes when PRESENTATION changes
+    def render(self, invoice: Invoice) -> bytes: ...</code></pre>
+  <p>Test: describe the class in one sentence without "and." Bonus: small single-purpose classes are trivially testable — <code>Invoice</code> needs no database to test its math.</p>
+
+  <h3 id="ocp">O — Open/Closed Principle</h3>
+  <p><em>Open for extension, closed for modification</em>: you should be able to add behavior by <strong>adding code</strong> (a new class implementing an existing interface) rather than <strong>editing working code</strong>. The <code>DiscountPolicy</code> example above is OCP in action; so is every plugin system. Don't chase it speculatively — extract the seam after the <em>second</em> change hits the same spot, not before the first.</p>
+
+  <h3 id="lsp">L — Liskov Substitution Principle</h3>
+  <p><em>Subtypes must be usable anywhere their parent is, without surprises.</em> Not "compiles" — <em>behaves</em>. The classic violation:</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">class Rectangle {
+  constructor(protected w: number, protected h: number) {}
+  setWidth(w: number)  { this.w = w; }
+  setHeight(h: number) { this.h = h; }
+  area() { return this.w * this.h; }
+}
+
+class Square extends Rectangle {           // "a square IS a rectangle"… mathematically
+  setWidth(w: number)  { this.w = w; this.h = w; }   // must keep sides equal
+  setHeight(h: number) { this.w = h; this.h = h; }
+}
+
+function stretch(r: Rectangle) {
+  r.setWidth(4); r.setHeight(5);
+  console.assert(r.area() === 20);         // FAILS for Square (area = 25)
+}</code></pre>
+  <p>Callers of <code>Rectangle</code> hold an implicit contract: "width and height vary independently." <code>Square</code> breaks it, so <code>Square</code> is not a behavioral subtype — regardless of the geometry. Smells: overridden methods that throw <code>NotImplemented</code>, do nothing, or need <code>instanceof</code> checks in callers. LSP is what makes polymorphism <em>trustworthy</em>; without it, every pattern built on substitution quietly rots.</p>
+
+  <h3 id="isp">I — Interface Segregation Principle</h3>
+  <p><em>Many small client-specific interfaces beat one fat one.</em> If implementors keep stubbing methods with "not supported," the interface is too fat — split it and let classes implement several:</p>
+  <div><span class="code-label ts">TypeScript</span></div>
+  <pre><code class="language-ts">// Fat: every device must fake what it can't do
+interface Machine { print(d: Doc): void; scan(): Doc; fax(d: Doc): void; }
+
+// Segregated: implement only what's real
+interface Printer { print(d: Doc): void; }
+interface Scanner { scan(): Doc; }
+class OfficeMFP implements Printer, Scanner { /* both */ }
+class CheapPrinter implements Printer { /* just print */ }</code></pre>
+  <p>Python barely needs a rule here — small <code>Protocol</code>s are idiomatic. TS structural typing helps too: type parameters as the <em>narrowest</em> capability the function actually uses.</p>
+
+  <h3 id="dip">D — Dependency Inversion Principle</h3>
+  <p><em>High-level policy should not depend on low-level detail; both depend on abstractions.</em> Concretely: your business logic defines the interface it needs (<code>OrderRepository</code>), and the Postgres implementation depends on <em>that</em> — the arrow of dependency points from detail to policy, inverted from the naive direction. You met the mechanism in <a href="/foundations#di">Chapter 1 §8</a> (constructor injection); DIP is the architectural rule for which way the arrows must point. It's the principle behind hexagonal/clean architecture, and it's what makes your core testable without a database.</p>
+
+  <div class="callout plain">
+    <div class="title">In plain English — all five</div>
+    <p><strong>S:</strong> one job per worker, so firing the accountant doesn't lose you your chef. <strong>O:</strong> extend the house with a new room, not by knocking through a load-bearing wall. <strong>L:</strong> any substitute teacher must actually teach the class, not just wear the badge. <strong>I:</strong> don't make the dishwasher sign the pilot's checklist. <strong>D:</strong> the CEO sets policy and the warehouse conforms to it — the company shouldn't reorganize its strategy because the warehouse bought different shelves.</p>
+  </div>
+
+  <h2 id="uml">4. Just enough UML to read the books</h2>
+  <p>All four books draw class diagrams. You need to <em>read</em> them, not author them. Six things cover 95% of usage:</p>
+  <table>
+    <tr><th>Notation</th><th>Meaning</th><th>In code</th></tr>
+    <tr><td>Box with 3 rows</td><td>Class: name / fields / methods. <em>Italic</em> name = abstract.</td><td><code>class Foo { … }</code></td></tr>
+    <tr><td>▷— solid line, hollow triangle</td><td>Inheritance ("is-a"); triangle points at the parent</td><td><code>extends</code></td></tr>
+    <tr><td>▷- - dashed line, hollow triangle</td><td>Interface implementation</td><td><code>implements</code></td></tr>
+    <tr><td>→ plain arrow</td><td>Association: A holds a reference to B</td><td><code>private b: B</code></td></tr>
+    <tr><td>◇→ hollow diamond</td><td>Aggregation: A has B, but B outlives A</td><td>B passed into constructor</td></tr>
+    <tr><td>◆→ filled diamond</td><td>Composition: A owns B; B dies with A</td><td>B created inside A</td></tr>
+    <tr><td>- -→ dashed arrow</td><td>Dependency: A merely uses B (parameter, local)</td><td><code>method(b: B)</code></td></tr>
+  </table>
+  <p><code>+</code> means public, <code>-</code> private, <code>#</code> protected, <u>underline</u> static. That's the whole toolkit. When a pattern chapter says "structure," sketch the diagram by hand once — the spatial memory genuinely helps recall.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>UML is a subway map for code: boxes are stations, arrows are the lines between them, and the arrowheads tell you what kind of relationship each line is. Nobody navigates a city by satellite photo; nobody understands a codebase by reading every file. The map exists so two people can point at the same thing while arguing.</p>
+  </div>
+
+  <h2 id="judgment">5. The judgment layer: when NOT to design</h2>
+  <p>The most common failure mode after learning patterns isn't misusing one — it's using them <em>everywhere</em> ("patternitis"). Three rules keep you honest for the next 22 weeks:</p>
+  <ul>
+    <li><strong>Rule of three.</strong> Abstract on the third occurrence, not the first. One case: write it inline. Two: copy it, feel the itch. Three: now you know the shape of the variation, extract the seam. Premature abstraction guesses the axis of change and usually guesses wrong — and a wrong abstraction is more expensive than duplication.</li>
+    <li><strong>Patterns are refactoring targets, not starting points.</strong> Write the direct version; refactor toward a pattern when the pain is real. (This is the thesis of Fowler's <em>Refactoring</em>, your first stop on the <a href="/reference#further-reading">further-reading shelf</a>.)</li>
+    <li><strong>The language may already have the pattern.</strong> Iterator is a <code>for</code> loop now. Strategy is often just a function. Singleton is a module constant. In TS and Python, always ask "what's the idiomatic version?" before building the ceremonial one — this site flags it pattern by pattern.</li>
+  </ul>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Design is insurance: you pay premiums (indirection, more files, more concepts) against the risk of expensive change. Insuring everything bankrupts you as surely as insuring nothing. Skilled designers insure the parts most likely to change — and the rule of three is how you find out which parts those actually are, instead of guessing.</p>
+  </div>
+
+  <div class="callout read">
+    <div class="title">Read along</div>
+    <p><strong>Dive Into DP:</strong> "Software Design Principles" + "SOLID Principles" chapters — the best concise treatment in print. <strong>Head First:</strong> the principle callouts in ch. 1–3 (encapsulate what varies; favor composition; program to interfaces). <strong>GoF:</strong> ch. 1 §1.6 ("class vs. interface inheritance", "reuse mechanisms") and skim the ch. 2 Lexi case study to watch principles drive pattern choices.</p>
+  </div>
+
+  <div class="page-nav">
+    <a href="/foundations"><span class="dir">Previous</span><br><span class="label">← Ch. 1 — Foundations</span></a>
+    <a href="/creational"><span class="dir">Next</span><br><span class="label">Ch. 3 — Creational Patterns →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

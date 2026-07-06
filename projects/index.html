@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ch. 7 — The Project Track — Design Patterns for Dummies</title>
+<meta name="description" content="Three mini-projects and a capstone that turn design patterns from trivia into judgment: Taskline, Componentry, Patternboard, and a production-shaped backend service.">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/foundations">1 · Foundations</a>
+      <a href="/principles">2 · Principles</a>
+      <a href="/creational">3 · Creational</a>
+      <a href="/structural">4 · Structural</a>
+      <a href="/behavioral">5 · Behavioral</a>
+      <a href="/data-intensive">6 · Data</a>
+      <a href="/projects" class="active">7 · Projects</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Chapter 7 · Weeks 4–26, alongside everything</div>
+  <h1>The Project Track</h1>
+  <p class="lede">Patterns learned without a codebase to hurt you are trivia. This track gives you <strong>one growing body of work</strong> — three mini-projects and a capstone — where every pattern arrives as the answer to a pain you have personally felt the week before.</p>
+
+  <div class="toc">
+    <div class="title">In this chapter</div>
+    <ol>
+      <li><a href="#rules">How the track works</a></li>
+      <li><a href="#project-1">Project 1 — Taskline</a></li>
+      <li><a href="#project-2">Project 2 — Componentry</a></li>
+      <li><a href="#project-3">Project 3 — Patternboard</a></li>
+      <li><a href="#capstone">The Capstone</a></li>
+    </ol>
+  </div>
+
+  <h2 id="rules">1. How the track works</h2>
+  <p>Each project is deliberately <strong>backend-shaped and UI-free</strong> (CLI or HTTP, no React) — the point of these six months is to build the muscle you don't already have. The projects are sequenced so that each one's natural pains match the patterns you're learning that phase:</p>
+  <table>
+    <tr><th>Project</th><th>Weeks</th><th>Built to teach</th></tr>
+    <tr><td><a href="#project-1">Taskline</a> — a task-tracking CLI</td><td>4, then refactored all course</td><td>What code feels like <em>before</em> patterns; then creational patterns</td></tr>
+    <tr><td><a href="#project-2">Componentry</a> — a headless report renderer</td><td>7–12</td><td>Structural patterns (it's made of trees, wrappers, and targets)</td></tr>
+    <tr><td><a href="#project-3">Patternboard</a> — a collaborative board engine</td><td>13–22</td><td>Behavioral patterns; later, DDIA experiments bolt onto it</td></tr>
+    <tr><td><a href="#capstone">Capstone</a> — a production-shaped service</td><td>23–25</td><td>Judgment: choosing, combining, and <em>rejecting</em> patterns in writing</td></tr>
+  </table>
+  <h3>The rules</h3>
+  <ol>
+    <li><strong>TypeScript first, Python port second.</strong> Build each milestone in TS, then port one meaningful module (not everything) to Python. The port is where you learn which parts were the idea and which were language ceremony.</li>
+    <li><strong>Tests from day one.</strong> Vitest and pytest, plus <code>tsc --noEmit</code> / mypy in strict mode. Not for coverage theater — because <em>testability is the sharpest detector of bad design you own</em>. When a test is hard to write, a dependency is in the wrong place. Listen to it.</li>
+    <li><strong>Keep a pattern journal.</strong> One markdown file per project. Every time you apply a pattern, one entry: the pain that prompted it, the pattern, what it cost. Every time you <em>consider and reject</em> one, same entry. The rejections become the most valuable file you produce this course.</li>
+    <li><strong>No frameworks that solve the assignment.</strong> Standard library plus small utilities. Express-sized is fine for the capstone; Nest-sized would do your homework for you.</li>
+    <li><strong>Never gold-plate.</strong> If a milestone says "three output formats," build exactly three. Patterns justify themselves on the second variant, not on imagined tenth ones — building for imagined variants is the disease this course is trying to cure.</li>
+  </ol>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>You can't learn carpentry from a book of joints — you need a chair that wobbles. This track builds you four chairs of increasing difficulty. The first one is built <em>badly on purpose</em>, so that every technique you learn afterward lands as "oh, THAT'S how I fix the wobble" instead of abstract theory. And the journal rule exists because six months from now, knowing why you <em>didn't</em> use a joint will matter more than knowing how to cut one.</p>
+  </div>
+
+  <h2 id="project-1">2. Project 1 — Taskline <span class="tag" style="vertical-align:middle">a task-tracking CLI</span></h2>
+  <div class="pattern-meta"><span class="tag">Week 4 build</span><span class="tag">refactored in weeks 5–12</span><span class="tag freq-high">TS + Python port</span></div>
+  <p class="intent">A command-line task tracker you build with your best <em>current</em> judgment and zero patterns — the "before" photo for the entire course.</p>
+  <h3>The spec</h3>
+  <ul>
+    <li><code>taskline add "Ship the report" --due fri --tag work --priority high</code></li>
+    <li><code>taskline list --tag work --sort due</code> · <code>taskline done 4</code> · <code>taskline edit 4 --due mon</code></li>
+    <li><code>taskline log 4 25m</code> — track time against a task; <code>taskline report week</code> — summarize.</li>
+    <li>Output in three formats: pretty terminal table, plain text, JSON (<code>--format</code>).</li>
+    <li>Persistence in a single local file (JSON is fine). Config (default format, data path) from a config file + env vars.</li>
+    <li>Undo for the last destructive command (<code>taskline undo</code>) — build it however you like. However you like. <em>(Foreshadowing.)</em></li>
+  </ul>
+  <p><strong>Week 4 rule: no patterns.</strong> Write it the way you'd write it today, with honest effort — clean functions, sensible modules, whatever you'd naturally do. Don't sandbag it, and don't preemptively apply things you've read ahead about. Then write the retro: <em>where did change feel expensive? Where did tests need contortions?</em> Keep the retro; you'll grade your six-months-younger self against it in Week 26.</p>
+  <h3>The refactor calendar</h3>
+  <p>Taskline stays alive as the creational-patterns gym. Each week's patterns land on a real pain the Week-4 version is guaranteed to have:</p>
+  <table>
+    <tr><th>Week</th><th>Refactor</th><th>Pattern</th></tr>
+    <tr><td>5</td><td>The three output formats are probably an <code>if/else</code> in the middle of command logic. Extract a <code>Renderer</code> interface; route creation through a factory keyed on <code>--format</code>. Adding a fourth format must touch zero command code.</td><td><a href="/creational#factory-method">Factory Method</a></td></tr>
+    <tr><td>6</td><td>The <code>report</code> command grows filters (by tag, date range, status) that combine. Replace the argument spaghetti with a fluent <code>ReportBuilder</code>; make <code>build()</code> validate cross-field rules (a date range needs both ends).</td><td><a href="/creational#builder">Builder</a></td></tr>
+    <tr><td>7</td><td>Config is probably read wherever it's needed (a de-facto singleton). Load it <em>once</em> at the entry point into an immutable object and pass it down explicitly. Feel how tests simplify.</td><td><a href="/creational#singleton">Singleton</a> → <a href="/foundations#di">DI</a></td></tr>
+    <tr><td>13 (revisit)</td><td>That undo you hand-rolled in Week 4? Now you know its real name. Rebuild it with command objects and compare with what you improvised.</td><td><a href="/behavioral#command">Command</a></td></tr>
+  </table>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>A CLI is a component with worse ergonomics: args in (props), text out (render), a data file (state). The reason we start here instead of a web app is precisely that no framework catches you — every seam is one you cut yourself.</p>
+  </div>
+  <div class="callout warn">
+    <div class="title">Done means</div>
+    <p>All commands work in TS with tests around the core logic (not the terminal I/O). Core task/report module ported to Python. Retro written. Total build budget: four days — this is a sketch, not a product.</p>
+  </div>
+
+  <h2 id="project-2">3. Project 2 — Componentry <span class="tag" style="vertical-align:middle">a headless report renderer</span></h2>
+  <div class="pattern-meta"><span class="tag">Weeks 7–12</span><span class="tag freq-high">Structural patterns gym</span></div>
+  <p class="intent">A library (not an app) that takes data sources and a declarative layout, builds a component tree, and renders it to multiple targets — HTML, Markdown, and plain terminal text. A static React, minus React.</p>
+  <h3>The spec</h3>
+  <p>A user of your library writes roughly this:</p>
+  <div><span class="code-label ts">TypeScript — the target API (yours may differ)</span></div>
+  <pre><code class="language-ts">const report = section("Weekly Report", [
+  heading("Sales by Region"),
+  table(salesSource, { columns: ["region", "total"], sort: byField("total", "desc") }),
+  section("Appendix", [
+    text("Numbers are provisional."),
+    list(notesSource),
+  ]),
+]);
+
+await render(report, new HtmlTarget());      // or MarkdownTarget, TerminalTarget
+</code></pre>
+  <p>Requirements, in the order the weeks make them hurt:</p>
+  <ul>
+    <li><strong>Data sources are external.</strong> At least two genuinely third-party things feed it (e.g. a CSV-parsing lib and <code>fetch</code>ed JSON) — but the core must never import them directly.</li>
+    <li><strong>Layouts nest arbitrarily</strong> — sections contain sections contain tables. One <code>render()</code> call walks the whole thing.</li>
+    <li><strong>Three render targets</strong>, and adding a fourth (say, JSON outline) must touch no component code.</li>
+    <li><strong>Cross-cutting extras</strong> — any data source can gain caching, logging, or row-limiting without its class knowing.</li>
+    <li><strong>Big reports stay cheap</strong> — repeated styles/formatting shared, image-like heavy assets loaded only if the target actually renders them.</li>
+  </ul>
+  <h3>The pattern calendar</h3>
+  <table>
+    <tr><th>Week</th><th>Milestone</th><th>Pattern</th></tr>
+    <tr><td>7</td><td>Scaffold: component interfaces + a factory-driven registry so layouts can be declared as data.</td><td><a href="/creational#factory-method">Factories</a></td></tr>
+    <tr><td>8</td><td>Wrap both external data libs behind a <code>DataSource</code> interface the core owns. Swap one lib for another in a single file to prove it worked. Expose one <code>renderReport()</code> facade for the 90% use case.</td><td><a href="/structural#adapter">Adapter</a>, <a href="/structural#facade">Facade</a></td></tr>
+    <tr><td>9</td><td>The layout tree: sections/tables/text as one uniform hierarchy. Then caching + logging as wrappers around any <code>DataSource</code>.</td><td><a href="/structural#composite">Composite</a>, <a href="/structural#decorator">Decorator</a></td></tr>
+    <tr><td>10</td><td>The big one: components (abstraction) × render targets (implementation) as two independent axes. This is where Bridge stops being the confusing pattern and becomes the obvious one. Add lazy asset loading via a stand-in object.</td><td><a href="/structural#bridge">Bridge</a>, <a href="/structural#proxy">Proxy</a></td></tr>
+    <tr><td>11</td><td>Share formatting/style objects across thousands of table cells; measure memory before and after so the win is real, not theoretical. Finish the milestone.</td><td><a href="/structural#flyweight">Flyweight</a></td></tr>
+    <tr><td>12</td><td>Sorting/filtering on tables become swappable, typed functions.</td><td><a href="/behavioral#strategy">Strategy</a></td></tr>
+  </table>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>This project is a tour of React's own architecture from the inside: the layout tree is <code>children</code> composition (Composite), targets are <code>react-dom</code> vs. <code>react-native</code> vs. <code>react-pdf</code> (Bridge — one component model, many renderers), decorated data sources are your query middleware, and the element-vs-instance cheapness trick is Flyweight. By Week 11 you'll be able to explain <em>why</em> React chose each of these, which is a different skill from using them.</p>
+  </div>
+  <div class="callout warn">
+    <div class="title">Done means</div>
+    <p>The library renders a real report (use actual data you care about — your Taskline export is sitting right there) to all three targets, with tests that render to a fake target. The <code>DataSource</code> layer ported to Python with <code>Protocol</code>s. Journal updated with at least one <em>rejected</em> pattern and why.</p>
+  </div>
+
+  <h2 id="project-3">4. Project 3 — Patternboard <span class="tag" style="vertical-align:middle">a collaborative board engine</span></h2>
+  <div class="pattern-meta"><span class="tag">Weeks 13–17 build</span><span class="tag">weeks 18–22 experiments</span><span class="tag freq-high">Behavioral patterns gym</span></div>
+  <p class="intent">The in-memory engine of a Trello-like board: sessions apply operations (add card, move card, edit, comment) through a pipeline, everything is undoable, and interested parties are notified of changes. No UI, no network — the <em>engine</em>, driven entirely by tests and a tiny REPL.</p>
+  <h3>The spec</h3>
+  <ul>
+    <li>Boards hold columns hold cards. Multiple named sessions (fake "users") mutate a shared board.</li>
+    <li>Every mutation is an <strong>operation</strong> that flows through a pipeline: validate → authorize (a per-session role) → rate-limit → apply → notify. Each stage can reject or transform, and stages must be reorderable in one place.</li>
+    <li><strong>Undo/redo per session</strong>, two ways (deliberately): command-inverse in Week 13, snapshot-based in Week 16 — then a written comparison: memory cost, correctness under interleaving, which you'd keep.</li>
+    <li><strong>Subscriptions:</strong> anything can observe a board, a column, or a card ("notify me when anything in column 3 changes") without the board knowing subscriber types.</li>
+    <li><strong>Session lifecycle</strong> is an explicit state machine: <code>connecting → active → idle → closed</code>, with different operation permissions per state.</li>
+    <li>History is <strong>iterable</strong>: replay a board from empty by iterating its operation log (this line is the bridge to DDIA — you're building an event-sourced system and Week 20 will tell you what it's called).</li>
+  </ul>
+  <h3>The pattern calendar</h3>
+  <table>
+    <tr><th>Week</th><th>Milestone</th><th>Pattern</th></tr>
+    <tr><td>13</td><td>Event bus with typed topics; operations as objects with <code>apply()</code>/<code>invert()</code>; command-based undo.</td><td><a href="/behavioral#observer">Observer</a>, <a href="/behavioral#command">Command</a></td></tr>
+    <tr><td>14</td><td>Session lifecycle as a state machine — compare a State-pattern version against a discriminated-union-plus-<code>switch</code> version in TS and keep the better one <em>on evidence</em>. Operation log becomes a real iterable (generators).</td><td><a href="/behavioral#state">State</a>, <a href="/behavioral#iterator">Iterator</a></td></tr>
+    <tr><td>15</td><td>The pipeline: validate/authorize/rate-limit/apply as chained middleware. Sessions stop talking to each other directly — a board coordinator mediates.</td><td><a href="/behavioral#chain-of-responsibility">Chain of Responsibility</a>, <a href="/behavioral#mediator">Mediator</a></td></tr>
+    <tr><td>16</td><td>Snapshot-based undo via opaque board mementos; the undo bake-off memo. If feeling brave: an operation-tree walker that computes board statistics without touching operation classes.</td><td><a href="/behavioral#memento">Memento</a>, <a href="/behavioral#visitor">Visitor</a></td></tr>
+    <tr><td>17</td><td>Full pattern inventory of the codebase — label every pattern used <em>and every place you chose not to use one</em>. This inventory is the Phase 4 deliverable.</td><td>All of them</td></tr>
+    <tr><td>18–22</td><td>DDIA lab rat: latency percentiles + fault injection (wk 18), model the data three ways (wk 19), persist the operation log with TinyKV (wk 20), leader/follower replication of the log across two processes (wk 21).</td><td><a href="/data-intensive">Chapter 6</a></td></tr>
+  </table>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Projects 1 and 2 were about <em>structure</em> — what the pieces are. This one is about <em>conversation</em> — who tells whom, when, and who's allowed to. That's why it's the behavioral gym: a shared board with multiple users is the smallest system where "everyone just calls everyone" visibly collapses, and each pattern arrives as a rule of order for one kind of conversation.</p>
+  </div>
+  <div class="callout react">
+    <div class="title">In your React world</div>
+    <p>You are building a state-management library. The event bus is what hides inside Zustand; operations-through-a-pipeline is Redux middleware; subscribe-to-a-slice is a selector; replay-from-log is time-travel debugging. You've configured these a hundred times — now you'll know what they cost to build and why they're shaped the way they are.</p>
+  </div>
+  <div class="callout warn">
+    <div class="title">Done means</div>
+    <p>Engine fully test-driven (this is the project where tests carry the design); REPL can drive two sessions through a shared board with undo on both sides; the undo bake-off memo and Week-17 pattern inventory are written. Pipeline + event bus ported to Python.</p>
+  </div>
+
+  <h2 id="capstone">5. The Capstone <span class="tag" style="vertical-align:middle">weeks 23–25</span></h2>
+  <div class="pattern-meta"><span class="tag">Design doc first</span><span class="tag">TS or Python — your call</span><span class="tag freq-high">The final exam you grade yourself</span></div>
+  <p class="intent">One production-shaped backend service, designed by you, defended in writing. Not bigger than the mini-projects — <em>realer</em>.</p>
+  <h3>Pick one (or bring your own)</h3>
+  <ul>
+    <li><strong>Patternboard, promoted.</strong> Put HTTP + WebSocket in front of the Project 3 engine: real persistence for the operation log, auth-lite (tokens, roles), reconnection with replay. The natural choice — it compounds your earlier work.</li>
+    <li><strong>A webhook delivery service.</strong> Accept events, fan out to subscriber URLs with retries, backoff, dead-lettering, and per-subscriber rate limits; an admin API for subscriptions and delivery history. Deceptively deep — it's Observer + Command + Chain with reliability stakes.</li>
+    <li><strong>A feature-flag service.</strong> Flags with targeting rules (percentage rollouts, user attributes), an evaluation API, audit history, and an SDK client with local caching. Strategy + Composite (rule trees) + Proxy meet read-heavy scaling.</li>
+  </ul>
+  <p>Whatever you pick, it must include: an HTTP API, real persistence (SQLite or Postgres — a file is no longer enough), at least one background process (retries, cleanup, digests), structured logging with latency percentiles (Week 18 pays off), and tests at two levels (unit for the core, integration through the API).</p>
+  <h3>Week 23 — the design doc (yes, before code)</h3>
+  <p>Two to four pages, and the most senior-engineer-shaped artifact of your six months:</p>
+  <ol>
+    <li><strong>Problem &amp; non-goals.</strong> What it does, and — harder — what it deliberately doesn't.</li>
+    <li><strong>Data model.</strong> The schema, plus a paragraph on the road not taken (you did this exercise in Week 19; now it has stakes).</li>
+    <li><strong>API surface.</strong> Endpoints, payloads, error shapes.</li>
+    <li><strong>Pattern decisions.</strong> Each pattern you plan to use: the force that demands it, the alternative you rejected, what it costs. <em>Maximum six.</em> A capstone drowning in patterns fails its own course.</li>
+    <li><strong>Failure notes.</strong> What happens when the DB is down, a webhook target hangs, the process restarts mid-job? (Week 22 pays off.)</li>
+  </ol>
+  <h3>Weeks 24–25 — build, then judge</h3>
+  <p>Implement against the doc, updating it when reality wins an argument (it will — note <em>why</em>). Port one meaningful module to the other language. Then grade yourself against the only rubric that matters:</p>
+  <table>
+    <tr><th>Question</th><th>Evidence</th></tr>
+    <tr><td>Can change land where it belongs?</td><td>Add one feature (a new webhook transport, a new flag rule type). Count the files it touched. One or two: pass.</td></tr>
+    <tr><td>Do the seams show up in tests?</td><td>Core logic testable with no HTTP server and no real DB. If a test needs the network, a seam is missing.</td></tr>
+    <tr><td>Did every pattern earn its place?</td><td>Each one traces to a force named in the doc — and there's at least one place the doc says "considered X, didn't need it."</td></tr>
+    <tr><td>Can someone else find the knives?</td><td>A stranger (or you in six months) locates where any given behavior lives from the doc + module names alone.</td></tr>
+  </table>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Every project until now told you which tools to use and when. The capstone hands you an empty bench, a real commission, and a deadline — because the actual skill being trained was never "can you cut a mortise-and-tenon joint," it was "given this table, this wood, and this budget, which joints does it need, and can you explain your choices to another carpenter?" The design doc is that explanation. Write it first, and writing it will change what you build.</p>
+  </div>
+
+  <hr>
+  <h2>After Week 26</h2>
+  <p>The <a href="/schedule">schedule</a>'s final week sends you back to your Week-4 Taskline with six months of hindsight, then on to the <a href="/reference#further-reading">further-reading shelf</a>. If the course worked, the change isn't that you now use more patterns — it's that you can look at any codebase, including your old one, and see <em>where the seams should be</em>, whether or not a named pattern lives there.</p>
+
+  <div class="page-nav">
+    <a href="/data-intensive"><span class="dir">Previous</span><br><span class="label">← Ch. 6 — Design in the Large</span></a>
+    <a href="/reference"><span class="dir">Next</span><br><span class="label">The Reference →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>
