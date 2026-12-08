@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Toolkit — Design Patterns for Dummies</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/toolkit" class="active">Toolkit</a>
+      <a href="/complexity">1 · Complexity</a>
+      <a href="/objects">2 · Objects</a>
+      <a href="/architecture">3 · Architecture</a>
+      <a href="/data">4 · Data</a>
+      <a href="/reliability">5 · Reliability</a>
+      <a href="/tracks">6 · Tracks</a>
+      <a href="/patterns">Patterns</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Built in week 1 · used every week</div>
+  <h1>The Toolkit</h1>
+  <p class="lede">Reading gives you vocabulary. These tools turn it into judgment. They're the instruments you run on your own code and on every agent proposal, every week, for 26 weeks. By the end they should feel automatic.</p>
+
+  <div class="toc">
+    <div class="title">On this page</div>
+    <ol>
+      <li><a href="#ledger">The abstraction ledger</a></li>
+      <li><a href="#pay-now">Pay now vs. defer</a></li>
+      <li><a href="#volatility">The volatility check</a></li>
+      <li><a href="#smells">Premature and overdue: the two smell lists</a></li>
+      <li><a href="#agent-checklist">The agent-proposal review checklist</a></li>
+      <li><a href="#gates">Running labs through Son of Anton's gates</a></li>
+      <li><a href="#design-note">Design note template</a></li>
+      <li><a href="#adr">ADR template (decision journal)</a></li>
+      <li><a href="#field-note">Field note template</a></li>
+      <li><a href="#rejections">The rejected-proposals log</a></li>
+    </ol>
+  </div>
+
+  <h2 id="ledger">1. The abstraction ledger</h2>
+  <p>An abstraction is any structure that exists to make change cheaper: an interface, a base class, a plugin point, a config option, a layer, a generic table, a registry. Each one costs something to build, to carry and to understand. The ledger is a running audit of whether each one is paying its way. Tag every abstraction you meet, yours or an agent's, with exactly one of four labels:</p>
+  <table>
+    <tr><th>Tag</th><th>The test</th><th>Example from your code</th><th>Action</th></tr>
+    <tr><td><span class="tag earned">earned</span></td><td>At least two <strong>real</strong> implementations or consumers exist <strong>today</strong></td><td>MediaClaw's four torrent sources (EZTV, ThePirateBay, YTS, Knaben); user-added RSS feeds</td><td>Keep. Check the shared role isn't shaped like the first implementation.</td></tr>
+    <tr><td><span class="tag option">option</span></td><td>Cheap, lives in <strong>data or contracts</strong> rather than code, and a real roadmap item backs it</td><td><code>schema.ts</code>: "Media-server kinds are data, not schema: a Jellyfin server is a row."</td><td>Keep. Write down the roadmap item that justifies it.</td></tr>
+    <tr><td><span class="tag speculative">speculative</span></td><td>Lives in <strong>code</strong>, has one implementation, and no dated need</td><td>(Agents produce these constantly: <code>IFooFactory</code> with one <code>Foo</code>.)</td><td>Inline it, or note why you're keeping it.</td></tr>
+    <tr><td><span class="tag overdue">overdue</span></td><td>The multiplicity is real, but there's <strong>no boundary</strong></td><td><code>createApiFetch</code>: one ~14,500-line closure serving ~105 routes across TV, movies, music, podcasts, downloads, Plex, setup and licensing</td><td>Plan the boundary (design note + ADR).</td></tr>
+  </table>
+  <p>Every entry needs <strong>one line of evidence</strong>: a file, a commit, a count. "Feels heavy" isn't evidence; "3 implementations, 1 used in production" is.</p>
+  <div class="template">| Abstraction | Where | Tag | Evidence (one line) | Decision / date |
+|---|---|---|---|---|
+| TorrentSource role | src/eztv, src/yts, ... | earned | 4 live implementations | keep · 2026-12-14 |
+| providers table | src/db/schema.ts | option | Jellyfin on roadmap; rows not code | keep · 2026-12-14 |
+| createApiFetch | src/api.ts:2555 | overdue | 105 routes, ~40 deps, 8+ domains | plan wk 12 |</div>
+  <p><strong>Cadence.</strong> Baseline in week 3 (MediaClaw). Add entries weekly from labs and agent proposals. Re-run the whole ledger in week 26 and diff it against the baseline: the disagreements are the evidence that your judgment changed.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A pantry inventory. Some jars you use every week (earned). Some are a sensible bag of flour because you know you're baking next month (option). Some are an exotic spice you bought for a recipe you'll never make (speculative). And sometimes you're storing ten things in one overflowing drawer that clearly needs its own shelf by now (overdue). The ledger is you walking the pantry with a clipboard.</p>
+  </div>
+
+  <h2 id="pay-now">2. Pay now vs. defer</h2>
+  <p>YAGNI is a claim about <em>timing</em>, not a ban on foresight. Fowler's version lists four costs of building a presumptive feature early: the cost of <strong>building</strong> it, the <strong>delay</strong> to work that matters now, the cost of <strong>carrying</strong> it (every future change has to work around it), and the cost of <strong>repair</strong> when the guess was wrong. The deciding question is: <em>will adding this later cost much more than adding it now?</em></p>
+  <table>
+    <tr><th>Pay now: late change is expensive</th><th>Defer: late change is cheap</th></tr>
+    <tr><td>Your own identifiers, with vendor ids stored as links</td><td>Interfaces and adapters in code</td></tr>
+    <tr><td>Data shapes, provenance ("who said this, how sure?"), migrations</td><td>Config options and toggles</td></tr>
+    <tr><td>Wire formats and contracts between processes (Codogotchi's <code>state.d/</code>)</td><td>Plugin systems, registries, dynamic loading</td></tr>
+    <tr><td>Public APIs other people depend on (Hyrum's Law applies)</td><td>Internal module boundaries (refactorable in an afternoon)</td></tr>
+    <tr><td>Telemetry that tells you when the future has arrived</td><td>The mechanism that responds to that future</td></tr>
+  </table>
+  <p>The left column is mostly <strong>data and contracts</strong>: things other code, other processes, other installs or other people already depend on. The right column is mostly <strong>code you own</strong>, which agents can restructure cheaply once the need is real.</p>
+  <div class="callout repo">
+    <div class="title">In your repos</div>
+    <p>MediaClaw's TMDB → TheTVDB move is the textbook case. Adding the provider interface late was cheap: batch 3a did it in one step. The expensive part was everything that had treated TMDB's ids and data model as MediaClaw's own: link repair, cache invalidations, migrations. <strong>Be YAGNI about code, not about data and identity.</strong> And the feed registry you haven't built yet: build the <em>sensor</em> (feed liveness) now, the <em>mechanism</em> (a remote registry) when the sensor says so.</p>
+  </div>
+
+  <h2 id="volatility">3. The volatility check</h2>
+  <p>Run this on every external dependency: APIs, data sources, SDKs, platforms, vendors. It takes two minutes and would have predicted the TMDB problem.</p>
+  <ul class="check">
+    <li><strong>Terms:</strong> can its price, license, rate limits or terms change under me? Is there a revenue threshold?</li>
+    <li><strong>Identity:</strong> do I use its ids as my primary keys, or its data shapes as my domain model?</li>
+    <li><strong>Blast radius:</strong> if it vanished tomorrow, how many files and how many tables would I touch?</li>
+    <li><strong>Substitutes:</strong> does a second provider exist? Is it materially different in shape?</li>
+    <li><strong>Signal:</strong> would I find out it broke from my telemetry, or from a user?</li>
+  </ul>
+  <p>Score each dependency low/medium/high on <em>likelihood of change</em> × <em>cost of change</em>. High × high gets a seam now (at least your own ids and a translation layer). Everything else gets a line in the ledger and waits.</p>
+
+  <h2 id="smells">4. Premature and overdue: the two smell lists</h2>
+  <p>Most writing about over-engineering covers only one direction. You need both, because your two biggest codebases fail in opposite directions: Codogotchi gained an option surface whose state space later had to be consolidated (phases 16–21), and MediaClaw grew new domains inside one module.</p>
+  <div class="pros-cons">
+    <div class="cons">
+      <div class="head">Premature (cut it)</div>
+      <ul>
+        <li>Interface with one implementation and no test-double need</li>
+        <li>Factory, builder or registry for a single product</li>
+        <li>Config option nobody asked for (each boolean doubles the states)</li>
+        <li>Pass-through layer: method that only forwards (a shallow module)</li>
+        <li>Generic type parameters with one instantiation</li>
+        <li>"Extensible" plugin system with one plugin</li>
+        <li>Event bus between two components that could call each other</li>
+        <li>Microservice, queue or cache without a measured need</li>
+        <li>Comments narrating ticket history instead of explaining the code</li>
+      </ul>
+    </div>
+    <div class="pros">
+      <div class="head" style="color:var(--amber)">Overdue (draw the line)</div>
+      <ul>
+        <li>One module touched by every feature (change amplification)</li>
+        <li>A dependencies bag that grows with each feature (~40 fields)</li>
+        <li>Shotgun surgery: one concept edited in many files</li>
+        <li>The same vendor's shapes leaking past one module</li>
+        <li>Check-then-act on shared state without a lock or constraint</li>
+        <li>The same conditional on a mode repeated across files</li>
+        <li>Two or more real variants handled by copy-paste</li>
+        <li>A domain word with two meanings in one module (two contexts)</li>
+        <li>Tests that need half the app to test one rule</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="agent-checklist">5. The agent-proposal review checklist</h2>
+  <p>Use this at Son of Anton's <strong>decompose</strong> gate (reviewing the HOW) and at <strong>closeout</strong> (reviewing DONE). The base list is fixed. Each phase adds questions as your vocabulary grows. Keep it as a file in each repo and let it grow.</p>
+  <h3>Base (week 1)</h3>
+  <ul class="check">
+    <li>What's the <strong>second concrete use</strong> of this abstraction, <em>today</em>?</li>
+    <li>Does this interface have one implementation and no test-double need?</li>
+    <li>Who asked for this option? How much does it multiply the state space?</li>
+    <li>Is any new layer a pass-through (shallow module)?</li>
+    <li>Does it own its identifiers, or borrow a vendor's?</li>
+    <li>Cost to carry vs. cost to add later?</li>
+    <li>Could it be deleted with no user-visible change?</li>
+    <li>Conversely: is a boundary <strong>overdue</strong> here, and is the agent piling onto it?</li>
+  </ul>
+  <h3>Added in Phase 1: complexity</h3>
+  <ul class="check">
+    <li>Change amplification: how many files does the <em>next likely</em> feature touch after this change?</li>
+    <li>Cognitive load: what must a reader hold in their head to change this safely?</li>
+    <li>Information leakage: does the same design decision appear in two places?</li>
+    <li>Could an error case be defined out of existence instead of handled?</li>
+  </ul>
+  <h3>Added in Phase 2: objects and tests</h3>
+  <ul class="check">
+    <li>Single responsibility: can each new class be described in one sentence without "and"?</li>
+    <li>Do the dependencies point toward the things that change <em>less</em>?</li>
+    <li>Is the interface message-shaped (what the caller wants) or data-shaped (what the callee has)?</li>
+    <li>Do tests check the incoming queries' results and outgoing commands' sends, and leave private methods untested? (Metz's rules)</li>
+    <li>Is a named pattern being used because of a force present <em>now</em>?</li>
+  </ul>
+  <h3>Added in Phase 3: architecture</h3>
+  <ul class="check">
+    <li>Which bounded context does this belong to? Does it cross a context line without translating?</li>
+    <li>Does domain code import a framework, an HTTP type, or a vendor SDK?</li>
+    <li>Is there an ADR for any decision that would be expensive to reverse?</li>
+    <li>Is a fitness function enforcing the boundary, or only good intentions?</li>
+  </ul>
+  <h3>Added in Phase 4: data</h3>
+  <ul class="check">
+    <li>Any read-modify-write on shared state? Atomic op, constraint, or lock?</li>
+    <li>Can old code read new data, and new code read old data?</li>
+    <li>Is this consumer idempotent if the message arrives twice?</li>
+    <li>What's the system of record, and what's derived (and rebuildable)?</li>
+  </ul>
+  <h3>Added in Phase 5: reliability</h3>
+  <ul class="check">
+    <li>Every outbound call: timeout? Retry with backoff and jitter? A cap on retries?</li>
+    <li>What happens to the queue when the downstream is down for an hour?</li>
+    <li>How would we <em>know</em> this broke: metric, log, alert, or a user email?</li>
+    <li>Can this ship dark, or behind a flag, or in parallel with the old path?</li>
+  </ul>
+
+  <h2 id="gates">6. Running labs through Son of Anton's gates</h2>
+  <p>Son of Anton already encodes the right division of labour: <em>you approve the WHAT, you approve the HOW, you approve DONE.</em> The course plugs its tools into those three gates:</p>
+  <table>
+    <tr><th>Gate</th><th>Your artifact</th><th>Tools applied</th></tr>
+    <tr><td><code>/soa plan</code>: the WHAT</td><td>A <a href="#design-note">design note</a> (1–2 pages) written <em>before</em> the grill</td><td>Volatility check, pay-now/defer, the week's reading</td></tr>
+    <tr><td><code>/soa decompose</code>: the HOW</td><td>Your annotations on the ticket list</td><td>Review checklist; ledger tags on every new abstraction the plan introduces</td></tr>
+    <tr><td><code>/soa closeout</code>: DONE</td><td>ADR(s) + ledger entries + rejected-proposals log</td><td>Review checklist again, against the actual diff</td></tr>
+  </table>
+  <div class="callout agent">
+    <div class="title">When an agent proposes…</div>
+    <p>…"let's make this extensible", ask for the <em>second concrete use</em>. If there isn't one, ask what it would cost to add the extension point <em>when</em> it arrives. If the answer is "an afternoon of code", defer. If the answer involves a data migration, an id change or a public contract, it's a pay-now item, and that's a real conversation.</p>
+  </div>
+
+  <h2 id="design-note">7. Design note template</h2>
+  <p>Short on purpose. Its job is to force the decision into words before an agent turns it into code.</p>
+  <div class="template"># Design note: &lt;title&gt;
+Date · Repo · Phase/week
+
+## Problem (3 sentences max)
+What hurts, for whom, with evidence (file, metric, incident).
+
+## Forces
+What pushes the design: change frequency, volatility, scale, cost, licensing, team (you + agents).
+
+## Options considered (≥ 2, one of them "do nothing")
+For each: sketch · what it costs to build · to carry · to reverse.
+
+## Decision
+The option, and the one-sentence reason.
+
+## Non-goals
+What this deliberately does not do (the YAGNI list).
+
+## Boundary / data impact
+New boundaries? New ids, tables, contracts? (These are the pay-now items.)
+
+## How we'll know it worked
+A metric, a test, a count of files touched by the next feature.</div>
+
+  <h2 id="adr">8. ADR template (decision journal)</h2>
+  <p>From Michael Nygard's 2011 post <em>Documenting Architecture Decisions</em>. One file per decision, numbered, never edited after acceptance; a later ADR <em>supersedes</em> an earlier one. Your "grill-me decisions locked" blocks are ADRs already. This gives them a home that outlives the phase.</p>
+  <div class="template"># ADR-NNN: &lt;decision in imperative form&gt;
+
+## Status
+Proposed | Accepted | Superseded by ADR-MMM
+
+## Context
+The forces at play, including the non-technical ones (cost, license, time, skills).
+Written so a reader in a year understands why this was hard.
+
+## Decision
+What we will do. Active voice. One paragraph.
+
+## Consequences
+What becomes easier. What becomes harder. What we now have to watch.</div>
+  <p><strong>Retroactive ADRs</strong> (week 12) are written for decisions already made. Write them as of the date the decision was made, with what was known then. MediaClaw candidates: SQLite, Unix-socket API transport, Plex-as-truth, the stall rule, single process, TheTVDB as primary metadata.</p>
+
+  <h2 id="field-note">9. Field note template</h2>
+  <p>The weekly "Find it" deliverable. One concept, one place in your code, half a page.</p>
+  <div class="template"># Field note — week N: &lt;concept&gt;
+
+Where: &lt;repo/path:line or retro section&gt;
+What I did: &lt;one paragraph, plain words&gt;
+Canonical name: &lt;the literature's term(s)&gt; — source: &lt;book/essay&gt;
+Predicted trade-off: &lt;what the literature says it costs / when it fails&gt;
+Did it fail that way here? &lt;evidence&gt;
+Would I decide the same again? yes / no / differently because …
+Ledger tag (if an abstraction): earned | option | speculative | overdue</div>
+
+  <h2 id="rejections">10. The rejected-proposals log</h2>
+  <p>Every time you reject or significantly change something an agent proposed, add one line. After a few months this file is the most valuable thing the course produces: a personal record of what over-engineering (and under-structuring) looks like in the wild, in your own words.</p>
+  <div class="template">| Date | Repo | Agent proposed | I decided | Why (vocabulary word) |
+|---|---|---|---|---|
+| 2026-12-16 | thai-app | Repository protocol + 2 impls for cards | one concrete store | speculative generality |
+| 2026-12-19 | media_claw | new route inside createApiFetch | route in movies module | overdue boundary |</div>
+
+  <div class="page-nav">
+    <a href="/schedule"><span class="dir">Previous</span><br><span class="label">← The Schedule</span></a>
+    <a href="/complexity"><span class="dir">Next</span><br><span class="label">Phase 1 — Complexity &amp; Evolution →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · v2 · <a href="/reference">reference</a> · <a href="/archive/v1/">v1 archive</a>
+</footer>
+</body>
+</html>

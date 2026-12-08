@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 4 — Data-Intensive Design — Design Patterns for Dummies</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/toolkit">Toolkit</a>
+      <a href="/complexity">1 · Complexity</a>
+      <a href="/objects">2 · Objects</a>
+      <a href="/architecture">3 · Architecture</a>
+      <a href="/data" class="active">4 · Data</a>
+      <a href="/reliability">5 · Reliability</a>
+      <a href="/tracks">6 · Tracks</a>
+      <a href="/patterns">Patterns</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Phase 4 · Weeks 13–19</div>
+  <h1>Data-Intensive Design</h1>
+  <p class="lede">The longest phase, because it's where design mistakes are most expensive: code can be rewritten in an afternoon by an agent; data, identity and contracts persist. All fourteen chapters of <em>Designing Data-Intensive Applications</em> (2nd edition), each tied to something in MediaClaw or the Thai app that you can measure, break, or build.</p>
+
+  <div class="toc">
+    <div class="title">In this chapter (DDIA 2e chapter in brackets)</div>
+    <ol>
+      <li><a href="#tradeoffs">Trade-offs in data systems</a> [1]</li>
+      <li><a href="#nfr">Nonfunctional requirements</a> [2]</li>
+      <li><a href="#models">Data models and query languages</a> [3]</li>
+      <li><a href="#storage">Storage and retrieval</a> [4] ✋</li>
+      <li><a href="#evolution">Encoding and evolution</a> [5]</li>
+      <li><a href="#replication">Replication</a> [6] ✋</li>
+      <li><a href="#sharding">Sharding</a> [7]</li>
+      <li><a href="#transactions">Transactions</a> [8]</li>
+      <li><a href="#trouble">The trouble with distributed systems</a> [9]</li>
+      <li><a href="#consensus">Consistency and consensus</a> [10]</li>
+      <li><a href="#batch">Batch processing</a> [11]</li>
+      <li><a href="#streams">Stream processing</a> [12]</li>
+      <li><a href="#philosophy">Putting it together</a> [13]</li>
+      <li><a href="#ethics">Doing the right thing</a> [14]</li>
+      <li><a href="#at-scale">Patterns at scale</a></li>
+      <li><a href="#checkpoint">Checkpoint</a></li>
+    </ol>
+  </div>
+
+  <div class="callout read">
+    <div class="title">Read along</div>
+    <p>Kleppmann &amp; Riccomini, <em>Designing Data-Intensive Applications</em> 2e, ch. 1–14 (about two chapters a week) · Jay Kreps, <em>The Log: What every software engineer should know about real-time data's unifying abstraction</em> · Pat Helland, <em>Immutability Changes Everything</em> and <em>Life Beyond Distributed Transactions</em> · Kyle Kingsbury's Jepsen analyses (pick one database you've used) · Martin Kleppmann, <em>Local-First Software</em> (Ink &amp; Switch) for the Thai app.</p>
+  </div>
+
+  <div class="callout plain">
+    <div class="title">How to read DDIA in seven weeks</div>
+    <p>Don't try to retain every algorithm. For each chapter, write down (1) the <strong>problem</strong> the chapter is about, (2) the <strong>two or three options</strong> and what each costs, and (3) <strong>where that problem appears in your own systems</strong>, even at small scale. The third column is the one that sticks. A SQLite file on a Mac mini has replication problems as soon as Plex holds a second copy of the truth.</p>
+  </div>
+
+  <!-- ============ 1 ============ -->
+  <h2 id="tradeoffs">1. Trade-offs in data systems [ch. 1]</h2>
+  <p>The 2nd edition opens with the distinctions that frame everything else:</p>
+  <ul>
+    <li><strong>Operational vs. analytical systems.</strong> OLTP serves users one record at a time (MediaClaw's "is this episode wanted?"). OLAP scans history to answer questions ("which feeds produced the most accepted releases this year?"). Different access patterns, different storage. Most small products run both on one database until it hurts.</li>
+    <li><strong>Systems of record vs. derived data.</strong> A system of record is the authoritative version; derived data (caches, indexes, materialised views, search indexes, a recommendation list) can be rebuilt from it. <em>Knowing which is which is the single most useful data-design question.</em> If you can't say which table is authoritative for "is this episode in the library", you have a consistency bug waiting.</li>
+    <li><strong>Cloud vs. self-hosted</strong>, and <strong>distributed vs. single-node</strong>. A single node is simpler, faster and more reliable than most engineers assume. Distribute for a reason (fault tolerance, scale, latency, legal), not by default.</li>
+  </ul>
+  <div class="callout repo">
+    <div class="title">MediaClaw: what's authoritative?</div>
+    <p>MediaClaw has at least three claimants for "what's in the library": its own tables, Plex, and the filesystem. Week 13 exercise: for each of five facts (episode present, show tracked, download state, metadata identity, watch state), name the system of record and the derived copies. Where it's ambiguous, that's where the bugs have been.</p>
+  </div>
+
+  <!-- ============ 2 ============ -->
+  <h2 id="nfr">2. Nonfunctional requirements [ch. 2]</h2>
+  <p>Performance, reliability, scalability, maintainability, described in a way you can measure.</p>
+  <ul>
+    <li><strong>Response time is a distribution, not a number.</strong> Report percentiles: p50 (typical), p95/p99 (tail). Averages hide the users having the worst time. <strong>Tail latency amplification</strong>: a request that fans out to several back-end calls is as slow as its slowest one.</li>
+    <li><strong>Throughput vs. latency</strong>; queueing delay usually dominates under load (see <a href="/reliability#queues">Little's Law</a>).</li>
+    <li><strong>Reliability</strong>: faults (a component deviating) vs. failures (the system stops serving). Design to tolerate faults: hardware, software bugs, and especially <em>human/operator error</em>.</li>
+    <li><strong>Scalability</strong> isn't a label; it's "if load grows in <em>this</em> way, what do we do?" Describe load with parameters (requests/s, items per feed poll, library size).</li>
+    <li><strong>Maintainability</strong>: operability, simplicity, evolvability. Phase 1 in one bullet.</li>
+  </ul>
+  <h3 id="slo">SLIs, SLOs, error budgets</h3>
+  <p>From the Google SRE book: an <strong>SLI</strong> is a measured indicator (proportion of API requests under 300 ms), an <strong>SLO</strong> is a target for it (99% over 28 days), and the <strong>error budget</strong> is the 1% you're allowed to spend. You can spend it on shipping fast; when it's gone, you slow down and fix reliability.</p>
+  <div class="callout lab">
+    <div class="title">Lab (week 13): MediaClaw SLOs</div>
+    <p>MediaClaw already records event-loop lag (<code>event-loop-lag.ts</code>). Define three SLOs from data it already has or can cheaply log: (1) UI API p95 latency, (2) time from a release appearing in a feed to a grab, (3) proportion of feed polls that succeed. Write each as SLI + target + window, and add a tiny <code>/api/health/slo</code> or CLI report. Ledger tag for anything heavier (Prometheus, Grafana): <span class="tag speculative">speculative</span> until a question can't be answered without it.</p>
+  </div>
+
+  <!-- ============ 3 ============ -->
+  <h2 id="models">3. Data models and query languages [ch. 3]</h2>
+  <p>Relational, document, graph, and event-sourced models; declarative vs. imperative queries. The question isn't "SQL or NoSQL" but <strong>what shape your relationships have</strong>:</p>
+  <table>
+    <tr><th>Model</th><th>Fits when</th><th>Struggles when</th></tr>
+    <tr><td>Relational</td><td>Many-to-many relationships; queries you didn't plan for; integrity constraints</td><td>Deeply nested, tree-shaped documents read whole</td></tr>
+    <tr><td>Document</td><td>Self-contained records read and written whole (a lesson with its items)</td><td>Joins; many-to-many; shared references</td></tr>
+    <tr><td>Graph</td><td>Relationships are the point (who links to whom, recursive traversals)</td><td>Simple tabular workloads</td></tr>
+    <tr><td>Event log / event sourcing</td><td>History matters; state can be derived; auditability; offline sync</td><td>Querying current state without projections; schema evolution of old events</td></tr>
+  </table>
+  <p><strong>Normalisation vs. denormalisation</strong> is the same trade-off as DRY in code: one source of truth (writes simple, reads join) vs. copies (reads fast, writes must update every copy). Denormalised data is derived data; label it so.</p>
+  <h3 id="review-log">The Thai app's core data model</h3>
+  <p>A spaced-repetition app is a textbook case for an <strong>append-only event log with derived state</strong>: each review is an immutable fact; a card's current scheduling state (due date, stability, difficulty) is a pure function of its review history.</p>
+  <div class="code-label sql">SQL (SQLite / GRDB): the log is the system of record</div>
+<pre><code class="language-sql">CREATE TABLE review (
+  id          TEXT PRIMARY KEY,         -- UUID generated on device (idempotent sync)
+  card_id     TEXT NOT NULL REFERENCES card(id),
+  reviewed_at INTEGER NOT NULL,         -- unix ms, device clock (see §9 on clocks)
+  rating      INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 4),  -- FSRS: again/hard/good/easy
+  elapsed_ms  INTEGER,                  -- answer latency, cheap to keep, useful later
+  scheduler   TEXT NOT NULL             -- e.g. 'fsrs-6' — which algorithm produced the next state
+);
+
+-- Derived, rebuildable: a cache of fold(reviews) per card
+CREATE TABLE card_state (
+  card_id    TEXT PRIMARY KEY,
+  due_at     INTEGER NOT NULL,
+  stability  REAL NOT NULL,
+  difficulty REAL NOT NULL,
+  reps       INTEGER NOT NULL,
+  lapses     INTEGER NOT NULL
+);</code></pre>
+  <p>Why this is worth paying for now (<a href="/toolkit#pay-now">pay now vs. defer</a>): if you later change scheduler parameters or algorithm, you can <em>replay</em> history; if you add sync, you merge logs (union by id) instead of reconciling conflicting states; and analytics ("which tones do I miss most?") fall out of the log for free. What can wait: a server, sync, accounts.</p>
+
+  <!-- ============ 4 ============ -->
+  <h2 id="storage">4. Storage and retrieval [ch. 4] ✋</h2>
+  <p>Two families of storage engine:</p>
+  <ul>
+    <li><strong>Log-structured (LSM-trees, SSTables)</strong>: append writes to a log, keep an in-memory index, compact in the background. Fast writes; reads may check several files. Cassandra, RocksDB, LevelDB.</li>
+    <li><strong>B-trees</strong>: update fixed-size pages in place, with a write-ahead log for crash safety. Predictable reads. Postgres, MySQL, <strong>SQLite</strong>.</li>
+  </ul>
+  <p>Plus: secondary indexes, covering indexes, column-oriented storage for analytics, and vector/full-text indexes. The practical skill is reading a query plan: <code>EXPLAIN QUERY PLAN</code> in SQLite. A full table scan where you expected an index lookup is the most common performance bug in small systems.</p>
+  <h3 id="kv-store">✋ Hand-code: a log-structured key-value store</h3>
+  <p>Week 15's hand-coded exercise (no agent; see the <a href="/#hand-coding">hand-coding rule</a>). About 150 lines in TypeScript (or Python):</p>
+  <ol>
+    <li><code>set(key, value)</code> appends <code>key,value\n</code> (or length-prefixed bytes) to a data file and records the byte offset in an in-memory <code>Map&lt;string, number&gt;</code>.</li>
+    <li><code>get(key)</code> seeks to the offset and reads one record.</li>
+    <li>On startup, rebuild the index by scanning the file.</li>
+    <li>Deletes are <strong>tombstones</strong>: a special record meaning "gone".</li>
+    <li><strong>Compaction</strong>: write a new file with only the latest value per key; swap atomically (write temp, <code>fsync</code>, rename).</li>
+    <li>Crash test: kill the process mid-write; on restart, detect and truncate the torn final record (add a checksum per record).</li>
+  </ol>
+  <div class="code-label ts">TypeScript: the skeleton</div>
+<pre><code class="language-ts">import { openSync, writeSync, readSync, fstatSync, fsyncSync } from 'node:fs';
+
+export class LogKV {
+  private index = new Map&lt;string, { offset: number; length: number }&gt;();
+  private fd: number;
+  private end = 0;
+
+  constructor(path: string) {
+    this.fd = openSync(path, 'a+');
+    this.end = fstatSync(this.fd).size;
+    this.rebuildIndex(); // scan records, verify checksums, truncate a torn tail
+  }
+
+  set(key: string, value: string): void {
+    const record = encodeRecord(key, value); // [crc32][keyLen][valLen][key][value]
+    writeSync(this.fd, record, 0, record.length, this.end);
+    fsyncSync(this.fd); // durability vs. throughput: try batching fsyncs and measure
+    this.index.set(key, { offset: this.end, length: record.length });
+    this.end += record.length;
+  }
+
+  get(key: string): string | undefined {
+    const loc = this.index.get(key);
+    if (!loc) return undefined;
+    const buf = Buffer.alloc(loc.length);
+    readSync(this.fd, buf, 0, loc.length, loc.offset);
+    return decodeRecord(buf).value; // tombstone → undefined
+  }
+  // delete(), compact(), rebuildIndex(): yours to write
+}</code></pre>
+  <p>What you'll have <em>felt</em> afterwards: why databases have a write-ahead log, why <code>fsync</code> is the expensive call, why compaction exists, and what "durable" really costs. Then measure writes per second with and without per-write <code>fsync</code>. That number explains SQLite's WAL mode and MediaClaw's write batching better than any chapter.</p>
+
+  <!-- ============ 5 ============ -->
+  <h2 id="evolution">5. Encoding and evolution [ch. 5]</h2>
+  <p>Data outlives code. Old and new versions of your code will read and write the same data at the same time: during a rollout, on a phone that hasn't updated, in a backup restored next year. So every schema change needs both:</p>
+  <ul>
+    <li><strong>Backward compatibility</strong>: new code reads old data.</li>
+    <li><strong>Forward compatibility</strong>: old code reads new data (ignoring what it doesn't understand).</li>
+  </ul>
+  <p>Encodings: JSON (flexible, no schema, ambiguous numbers), Protocol Buffers/Avro (schemas, field tags, explicit evolution rules). The rules are the same whatever the encoding: <strong>add optional fields with defaults; never reuse a field's identity for a new meaning; never remove a field that old readers require.</strong> The <strong>tolerant reader</strong> (Postel's law applied to data): ignore unknown fields; don't fail on missing optional ones.</p>
+  <p>Data flows three ways: through databases (writer and reader separated by time), through service calls (REST, RPC: version your API), and through messages (async, maybe replayed months later).</p>
+  <div class="callout repo">
+    <div class="title">You've already done this</div>
+    <p>Codogotchi's <code>state.d/</code> files carry a <code>schema_version</code>, written by TypeScript and read by Swift: a published language between two codebases that ship separately. MediaClaw's migrations, its provider-link repair passes and the <code>LINK_SOURCE</code> enum are all evolution under live data. In the Thai app, lesson content and the audio manifest ship inside the app bundle while the review log lives on device: an app update must read the log the previous version wrote.</p>
+  </div>
+  <div class="callout agent">
+    <div class="title">Agent review: schema changes</div>
+    <p>For every migration an agent writes, ask: (1) Is it expand-then-contract (add new column → dual-write → backfill → switch reads → drop old) or a single destructive step? (2) Can the previous app version still run against the new schema? (3) Is the backfill idempotent and resumable? (4) Is there a rollback, or at least a backup? Destructive one-step migrations are <span class="tag overdue">overdue</span> for a plan, not just a review.</p>
+  </div>
+
+  <!-- ============ 6 ============ -->
+  <h2 id="replication">6. Replication [ch. 6] ✋</h2>
+  <p>Keeping copies of the same data on several machines, for availability, latency or read scaling. Three shapes:</p>
+  <table>
+    <tr><th>Shape</th><th>How</th><th>Main problem</th></tr>
+    <tr><td>Single-leader</td><td>One node accepts writes; followers apply its log</td><td>Replication lag; failover (split brain, lost writes)</td></tr>
+    <tr><td>Multi-leader</td><td>Several nodes accept writes; exchange changes</td><td>Write conflicts</td></tr>
+    <tr><td>Leaderless</td><td>Write to several nodes; read from several (quorums)</td><td>Stale reads; conflict resolution</td></tr>
+  </table>
+  <p>Replication lag produces user-visible anomalies with names worth knowing:</p>
+  <ul>
+    <li><strong>Read-your-writes</strong>: a user changes something, reloads, and sees the old value (they read from a lagging replica).</li>
+    <li><strong>Monotonic reads</strong>: a user sees a newer value, then an older one.</li>
+    <li><strong>Consistent prefix reads</strong>: effects appear before their causes.</li>
+  </ul>
+  <p>Conflict resolution: last-write-wins (simple, silently loses data), merge functions, and <strong>CRDTs</strong> (data types that merge automatically and deterministically). Local-first apps are multi-leader replication where every device is a leader.</p>
+  <div class="callout repo">
+    <div class="title">Replication hiding in single-machine systems</div>
+    <p><strong>MediaClaw ↔ Plex</strong> is replication with two leaders: MediaClaw thinks it downloaded an episode; Plex scans and may or may not agree; the user can delete in Plex. Every "Plex says X, we say Y" reconciliation is conflict resolution. Naming it that way tells you which rule you're using (Plex-wins? user-wins? newest-wins?) and whether it's written down. The <code>LINK_SOURCE</code> precedence ranking is a conflict-resolution policy. <strong>UI ↔ server</strong> is replication too: an optimistic UI update that the server later rejects is a read-your-writes problem in reverse.</p>
+  </div>
+  <h3 id="leader-follower">✋ Hand-code: leader and follower</h3>
+  <p>Extend the KV store: a leader process appends to its log and serves a <code>/log?from=offset</code> endpoint; a follower polls it and applies records in order, tracking its own offset. Then break it on purpose:</p>
+  <ul class="check">
+    <li>Write to the leader, read from the follower immediately: observe stale reads. Add a "read-your-writes" option (client sends its last write offset; follower waits until caught up or redirects to the leader).</li>
+    <li>Kill the follower, write more, restart it: it resumes from its offset (that's why the offset must be durable).</li>
+    <li>Promote the follower while the old leader is still running and accepting writes: you've built split brain. Write down what was lost. (This sets up fencing tokens in §9.)</li>
+  </ul>
+
+  <!-- ============ 7 ============ -->
+  <h2 id="sharding">7. Sharding [ch. 7]</h2>
+  <p>Splitting data across nodes so that each holds a subset (also called partitioning). Strategies: by <strong>key range</strong> (good for range scans, risk of hot spots) or by <strong>hash of key</strong> (even spread, no range scans). Issues: skewed load and <strong>hot keys</strong> (one celebrity, one popular show), rebalancing as nodes join and leave, secondary indexes that span shards, and routing requests to the right shard.</p>
+  <p><strong>For your projects: deliberately nothing.</strong> Neither MediaClaw nor the Thai app is anywhere near needing sharding; a single SQLite file handles far more than either will see. Read this chapter for vocabulary and for recognising when an agent or blog post reaches for it prematurely. The one transferable idea: <strong>choose identifiers that would shard well</strong> (random UUIDs or ULIDs rather than sequential integers that leak counts and can't be generated offline). That's a pay-now decision because ids are forever, and the Thai app's on-device review ids need it anyway.</p>
+
+  <!-- ============ 8 ============ -->
+  <h2 id="transactions">8. Transactions [ch. 8]</h2>
+  <p>ACID, with each letter clarified: <strong>atomicity</strong> is about aborts (all or nothing), <strong>consistency</strong> is really the application's invariants, <strong>isolation</strong> is about concurrent transactions not stepping on each other, <strong>durability</strong> is about not losing committed data.</p>
+  <p>Isolation is where real bugs live. Weak isolation levels allow named anomalies:</p>
+  <table>
+    <tr><th>Anomaly</th><th>What happens</th><th>Prevented by</th></tr>
+    <tr><td>Dirty read / write</td><td>Seeing or overwriting uncommitted data</td><td>Read committed</td></tr>
+    <tr><td>Read skew</td><td>A transaction sees parts of the database at different points in time</td><td>Snapshot isolation</td></tr>
+    <tr><td><strong>Lost update</strong></td><td>Two read-modify-write cycles; the second overwrites the first</td><td>Atomic operations, <code>SELECT … FOR UPDATE</code>, compare-and-set, serializable</td></tr>
+    <tr><td><strong>Write skew</strong></td><td>Two transactions read the same condition, each writes something different, together violating an invariant</td><td>Serializable isolation; materialising the conflict</td></tr>
+    <tr><td>Phantoms</td><td>A write changes the result of another transaction's search query</td><td>Serializable; index-range locks</td></tr>
+  </table>
+  <p>Ways to get serializability: actual serial execution (one thread, like SQLite with a single writer or Redis), two-phase locking, and serializable snapshot isolation (Postgres <code>SERIALIZABLE</code>).</p>
+  <h3 id="check-then-act">The pattern behind most concurrency bugs: check-then-act</h3>
+  <div class="code-label ts">TypeScript: the bug</div>
+<pre><code class="language-ts">// Two scheduler ticks (or two processes) run this concurrently:
+async function grabIfWanted(release: Release) {
+  const existing = await store.findGrabForEpisode(release.episodeId); // CHECK
+  if (existing) return;                                               // …time passes…
+  await downloader.add(release.magnet);                               // ACT
+  await store.recordGrab(release.episodeId, release.id);              // both get here
+}</code></pre>
+  <p>Fixes, from weakest to strongest: an in-process lock (only works with one process); a <strong>unique constraint</strong> so the database rejects the second insert (record the intent <em>before</em> acting); or an atomic claim:</p>
+  <div class="code-label sql">SQL: claim first, act second</div>
+<pre><code class="language-sql">-- Only one caller can win this row; the loser sees changes() = 0 and stops.
+INSERT INTO grab (episode_id, release_id, state, claimed_at)
+VALUES (?, ?, 'claimed', ?)
+ON CONFLICT (episode_id) DO NOTHING;</code></pre>
+  <div class="callout lab">
+    <div class="title">Lab (week 18): two processes, one grab</div>
+    <p>MediaClaw has <code>grab-submission-lock.ts</code>. Read it and answer: is it an in-process lock or a database-level guarantee? Then run two MediaClaw processes against one database (or simulate with two workers) and try to produce a duplicate grab. If the lock only works in-process, write the characterisation test that shows the duplicate, then decide (ADR) whether two processes is a real scenario. If it isn't, document the assumption ("single process; enforced by X") as the cheap fix. Ledger: a database-level claim is <span class="tag option">option</span> unless you've seen the bug.</p>
+  </div>
+
+  <!-- ============ 9 ============ -->
+  <h2 id="trouble">9. The trouble with distributed systems [ch. 9]</h2>
+  <p>The chapter that makes you paranoid in a useful way. Three sources of uncertainty:</p>
+  <ul>
+    <li><strong>Unreliable networks</strong>: a request with no response might not have arrived, might have been processed, or the response might be lost. You can't tell which. Timeouts are guesses.</li>
+    <li><strong>Unreliable clocks</strong>: wall clocks jump (NTP), drift, and differ between machines. Never use timestamps from different machines to order events. Use them for display, not correctness. (The Thai app's <code>reviewed_at</code> is fine for scheduling one user's cards; it would be wrong for ordering conflicting edits across devices.)</li>
+    <li><strong>Process pauses</strong>: GC, a laptop sleeping, an event loop blocked for 3 seconds. A process can think it still holds a lock or lease after it has expired.</li>
+  </ul>
+  <h3 id="fencing">Fencing tokens</h3>
+  <p>The fix for "a paused process thinks it still holds the lock": every time the lock is granted, issue a monotonically increasing number (the <strong>fencing token</strong>). The storage service rejects writes carrying a token older than the newest it has seen. The paused process wakes up, tries to write with token 33, storage has seen 34: rejected. Your split-brain demo from §6 can be fixed this way.</p>
+  <h3 id="idempotency">Idempotency: the antidote to "did it happen?"</h3>
+  <p>Because you can't know whether a timed-out request was processed, the safe move is to retry, and retries are only safe if the operation is <strong>idempotent</strong>: doing it twice has the same effect as once. Techniques: natural idempotency (set state to X, not "toggle"), <strong>idempotency keys</strong> (client-generated id; server stores processed ids and returns the original result for duplicates), and upserts keyed by a stable identity.</p>
+  <div class="callout repo">
+    <div class="title">Where you have this problem</div>
+    <p>MediaClaw → Transmission: "add torrent" times out. Was it added? Adding by info-hash is naturally idempotent if you check by hash, not by name. MediaClaw → TheTVDB: retries are reads; safe. Thai app → StoreKit: purchase completions arrive as transactions you must <code>finish()</code>; entitlement checks must be idempotent and tolerate replays. Thai app → future sync server: client-generated review UUIDs make uploads idempotent by construction (that's why §3 put them there).</p>
+  </div>
+  <p><strong>Event-loop pauses are process pauses.</strong> In Bun/Node, a synchronous CPU-heavy function (regex over a huge feed, JSON parse of a big payload, a tight loop) blocks every other request, timer and heartbeat. MediaClaw's <code>event-loop-lag.ts</code> exists because this happened. Week 15 lab: find the worst offender by lag spikes, then fix by chunking, yielding (<code>await</code> between batches), or moving to a worker.</p>
+
+  <!-- ============ 10 ============ -->
+  <h2 id="consensus">10. Consistency and consensus [ch. 10]</h2>
+  <ul>
+    <li><strong>Linearizability</strong>: the system behaves as if there's one copy and every operation is atomic. Strong, intuitive, expensive; needed for things like leader election, uniqueness constraints and locks.</li>
+    <li><strong>CAP</strong>, stated properly: during a network <em>partition</em>, choose between consistency (linearizability) and availability. It's a narrow theorem, often over-cited. PACELC adds "else, latency vs. consistency".</li>
+    <li><strong>Ordering and causality</strong>: logical clocks (Lamport timestamps), causal consistency (respect cause → effect, cheaper than linearizability).</li>
+    <li><strong>Consensus</strong> (Raft, Paxos): getting nodes to agree on a value or log despite failures. Underlies etcd, ZooKeeper, leader election, and total-order broadcast. <strong>Rule: never implement consensus yourself.</strong> Use a system that has it, or design so you don't need it.</li>
+  </ul>
+  <p>For your projects this is vocabulary and caution: when an agent proposes "we'll use timestamps to decide which update wins across devices" or "we'll elect a leader with a heartbeat file", you should hear this chapter's alarm bells.</p>
+
+  <!-- ============ 11 ============ -->
+  <h2 id="batch">11. Batch processing [ch. 11]</h2>
+  <p>Process a bounded dataset in bulk, producing derived output. Unix pipes are the ancestor (small tools, uniform interface, composable); MapReduce, Spark and dataflow engines scale the idea. The key virtues: <strong>inputs are immutable, outputs are derived and replaceable</strong>, so a buggy job can simply be fixed and re-run. That's "human fault tolerance".</p>
+  <div class="callout lab">
+    <div class="title">Lab: the Thai app's content pipeline is a batch job</div>
+    <p>Lesson source (YAML/CSV you author) → segment words (PyThaiNLP or ICU) → generate romanisation → compute tone per syllable (your tone engine) → synthesise TTS audio → write a <strong>content-addressed audio manifest</strong> (filename = hash of text + voice + settings) → bundle. Design it as a pure, re-runnable pipeline: same input, same output; changing one sentence regenerates one audio file, because the hash only changes for that line. That's batch-processing discipline at 1/10,000th the scale. See <a href="/tracks#tts">the TTS plan</a>.</p>
+  </div>
+
+  <!-- ============ 12 ============ -->
+  <h2 id="streams">12. Stream processing [ch. 12]</h2>
+  <p>Unbounded data, processed as it arrives. Message brokers (RabbitMQ-style queues: messages deleted after acknowledgement) vs. <strong>log-based brokers</strong> (Kafka-style: an ordered, retained, replayable log; consumers track offsets). <strong>Change data capture</strong> turns a database's write log into a stream; <strong>event sourcing</strong> makes the event log the system of record.</p>
+  <p>Delivery semantics: at-most-once, at-least-once, and "exactly-once", which in practice means <strong>at-least-once + idempotent consumers</strong>.</p>
+  <h3 id="outbox">The dual-write problem and the outbox</h3>
+  <p>Writing to the database <em>and</em> sending a message (or calling an API) as two steps means a crash between them leaves the two out of sync. The <strong>transactional outbox</strong>: in the same database transaction as the state change, insert a row into an <code>outbox</code> table. A separate relay reads the outbox and delivers, marking rows sent. Delivery is at-least-once, so consumers must be idempotent.</p>
+  <div class="code-label sql">SQL: outbox in one transaction</div>
+<pre><code class="language-sql">BEGIN;
+  UPDATE grab SET state = 'completed', completed_at = :now WHERE id = :grab_id;
+  INSERT INTO outbox (id, topic, payload, created_at)
+  VALUES (:uuid, 'download.completed', json(:payload), :now);
+COMMIT;
+-- relay: SELECT * FROM outbox WHERE sent_at IS NULL ORDER BY created_at LIMIT 50;
+--        deliver each (Plex refresh, notification), then UPDATE outbox SET sent_at = ...</code></pre>
+  <div class="callout lab">
+    <div class="title">Lab (week 19): MediaClaw's funnel and callbacks</div>
+    <p>Read <code>funnel.ts</code> and the <code>onDownloadsCompleted</code> / <code>onAlbumDownloadDone</code> callbacks. For each side effect after a completed download (Plex refresh, notification, state update), ask: if the process crashes between the state change and the side effect, what happens on restart? If the answer is "the side effect is lost" and that matters, an outbox (or a "pending side effects" query on startup) is <span class="tag earned">earned</span>. If the side effect is a Plex refresh that the next scan would do anyway, it's <span class="tag speculative">speculative</span>. That judgement, not the pattern, is the lesson.</p>
+  </div>
+
+  <!-- ============ 13 ============ -->
+  <h2 id="philosophy">13. Putting it together [ch. 13]</h2>
+  <p>The synthesis chapter: think of an application as <strong>a system of record plus a set of derived views</strong> (caches, indexes, search, materialised views, ML features), kept up to date by streams of changes, "unbundling the database". Derived views can be rebuilt; correctness lives in the log and in idempotent, deterministic derivation. End-to-end arguments: integrity checks belong at the endpoints (a request id checked end to end beats relying on every hop's guarantees).</p>
+  <p>This is the same shape as Codogotchi's <strong>derive → diff → apply</strong> reconciliation loop, and as the Thai app's review log → card state → "due today" view. Phase 2's functional core and this chapter are one idea at two scales.</p>
+
+  <!-- ============ 14 ============ -->
+  <h2 id="ethics">14. Doing the right thing [ch. 14]</h2>
+  <p>Data systems affect people: predictive analytics and bias, surveillance, consent, data minimisation. For your products concretely:</p>
+  <ul>
+    <li><strong>Thai app</strong>: collect the least data that works. Local-first means the review log never has to leave the device. If you add analytics, make them opt-in and aggregate. App Store privacy labels should be short because there's nothing to declare. Fair pricing is an ethical design choice too: no dark-pattern streaks, no manufactured urgency.</li>
+    <li><strong>MediaClaw</strong>: users' API keys, Plex tokens and watch history are sensitive. Logs must not contain secrets (your 2026-11-20 security review is the template). Licensing obligations (TheTVDB attribution) are part of doing it right.</li>
+  </ul>
+
+  <!-- ============ at scale ============ -->
+  <h2 id="at-scale">15. Patterns at scale</h2>
+  <p>The same problems you've met in a single process, and what they become at scale. Learn the left column deeply; recognise the right.</p>
+  <table>
+    <tr><th>In your code</th><th>At scale</th><th>The shared idea</th></tr>
+    <tr><td>In-memory <code>Map</code> cache</td><td>Redis / CDN; cache invalidation; stampede protection</td><td>Derived data with a freshness policy</td></tr>
+    <tr><td>Check-then-act + unique constraint</td><td>Distributed locks with fencing tokens; consensus</td><td>Linearizable claim on a resource</td></tr>
+    <tr><td><code>outbox</code> table + relay</td><td>CDC (Debezium) → Kafka</td><td>Atomic state change + reliable notification</td></tr>
+    <tr><td>Review log → <code>card_state</code></td><td>Event sourcing + projections</td><td>System of record vs. derived views</td></tr>
+    <tr><td>Scheduler tick re-running a job</td><td>Durable workflows (Temporal), sagas</td><td>Idempotent steps + recorded progress</td></tr>
+    <tr><td>MediaClaw ↔ Plex reconciliation</td><td>Multi-leader replication, CRDTs</td><td>Conflict resolution policy</td></tr>
+    <tr><td><code>stall-aware-queue</code>, priorities</td><td>Load shedding, admission control, rate limiting</td><td>Protect latency under overload</td></tr>
+    <tr><td>Content-hashed audio files</td><td>Content-addressed storage (git, S3 + CDN)</td><td>Identity = hash of content; cache forever</td></tr>
+  </table>
+
+  <h2 id="checkpoint">16. Checkpoint</h2>
+  <ul class="check">
+    <li>For five MediaClaw facts, name the system of record and the derived copies.</li>
+    <li>Write three SLOs for MediaClaw as SLI + target + window.</li>
+    <li>Explain why the Thai app's review log is the system of record and <code>card_state</code> is derived; name two things that buys.</li>
+    <li>Hand-code the log-structured KV store with tombstones, compaction and torn-write recovery; report writes/s with and without per-write fsync.</li>
+    <li>Explain backward vs. forward compatibility and expand-then-contract migrations.</li>
+    <li>Describe MediaClaw ↔ Plex as replication: which conflicts occur, which policy resolves them?</li>
+    <li>Reproduce stale reads and split brain in the leader/follower demo; fix split brain with fencing tokens.</li>
+    <li>Define lost update and write skew; fix a check-then-act with a unique constraint.</li>
+    <li>Explain why "exactly-once" means at-least-once plus idempotency, and design an idempotency key.</li>
+    <li>Decide, with an ADR, whether MediaClaw's post-download side effects need an outbox.</li>
+  </ul>
+
+  <div class="page-nav">
+    <a href="/architecture"><span class="dir">Previous</span><br><span class="label">← Phase 3 — Architecture</span></a>
+    <a href="/reliability"><span class="dir">Next</span><br><span class="label">Phase 5 — Reliability &amp; Operations →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · v2 · <a href="/reference">reference</a> · <a href="/archive/v1/">v1 archive</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

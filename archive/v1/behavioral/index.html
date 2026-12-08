@@ -5,29 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ch. 5 — Behavioral Patterns — Design Patterns for Dummies</title>
 <meta name="description" content="Strategy, Observer, Command, State, Iterator, Template Method, Chain of Responsibility, Mediator, Memento, and Visitor in TypeScript and Python with plain-English breakdowns.">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/archive/v1/styles.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
 </head>
 <body>
 <header class="site">
   <div class="inner">
-    <a class="logo" href="/">DP<span>4</span>D</a>
+    <a class="logo" href="/archive/v1/">DP<span>4</span>D</a>
     <nav class="main">
-      <a href="/">Home</a>
-      <a href="/schedule">Schedule</a>
-      <a href="/foundations">1 · Foundations</a>
-      <a href="/principles">2 · Principles</a>
-      <a href="/creational">3 · Creational</a>
-      <a href="/structural">4 · Structural</a>
-      <a href="/behavioral" class="active">5 · Behavioral</a>
-      <a href="/data-intensive">6 · Data</a>
-      <a href="/projects">7 · Projects</a>
-      <a href="/reference">Reference</a>
+      <a href="/archive/v1/">Home</a>
+      <a href="/archive/v1/schedule">Schedule</a>
+      <a href="/archive/v1/foundations">1 · Foundations</a>
+      <a href="/archive/v1/principles">2 · Principles</a>
+      <a href="/archive/v1/creational">3 · Creational</a>
+      <a href="/archive/v1/structural">4 · Structural</a>
+      <a href="/archive/v1/behavioral" class="active">5 · Behavioral</a>
+      <a href="/archive/v1/data-intensive">6 · Data</a>
+      <a href="/archive/v1/projects">7 · Projects</a>
+      <a href="/archive/v1/reference">Reference</a>
     </nav>
   </div>
 </header>
 
 <main>
+  <div class="callout warn"><div class="title">Archived · v1</div><p>This is the original version of the course (GoF-centred, written for a React developer new to OOP), kept as it was on 2026-12-08. The current course lives at <a href="/">the home page</a>.</p></div>
   <div class="kicker">Chapter 5 · Weeks 12–17</div>
   <h1>Behavioral Patterns</h1>
   <p class="lede">Ten patterns about <strong>how objects communicate and divide responsibility</strong>. This is the biggest chapter and the most immediately useful one — half of these patterns are the skeletons of frameworks you already use.</p>
@@ -51,7 +52,7 @@
   <h2 id="strategy">1. Strategy</h2>
   <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-high">Use constantly</span></div>
   <p class="intent">Define a family of interchangeable algorithms, encapsulate each one, and let clients swap them at runtime.</p>
-  <p><strong>Problem.</strong> A shipping calculator branches on carrier. Every new carrier edits the same function; carrier-specific quirks tangle together; testing one path drags in all of them. This is the <a href="/principles#varies">encapsulate-what-varies</a> smell in its purest form.</p>
+  <p><strong>Problem.</strong> A shipping calculator branches on carrier. Every new carrier edits the same function; carrier-specific quirks tangle together; testing one path drags in all of them. This is the <a href="/archive/v1/principles#varies">encapsulate-what-varies</a> smell in its purest form.</p>
   <p><strong>Solution.</strong> Each algorithm becomes its own object behind a common interface; the context holds one and delegates.</p>
   <div><span class="code-label ts">TypeScript</span></div>
   <pre><code class="language-ts">interface ShippingStrategy {
@@ -116,7 +117,7 @@ class Checkout:
   <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-med">Use sometimes</span></div>
   <p class="intent">Define an algorithm's skeleton in a base class, deferring specific steps to subclasses.</p>
   <p><strong>Problem.</strong> Three data importers (CSV, JSON, XML) share the same flow — fetch, parse, validate, save, report — differing only in <em>parse</em>. Copy-pasting the flow triplicates every future fix to it.</p>
-  <p><strong>Solution.</strong> The base class owns the invariant skeleton as a final method calling overridable steps. You met the shape in <a href="/foundations#inheritance">Chapter 1</a>; here it is named.</p>
+  <p><strong>Solution.</strong> The base class owns the invariant skeleton as a final method calling overridable steps. You met the shape in <a href="/archive/v1/foundations#inheritance">Chapter 1</a>; here it is named.</p>
   <div><span class="code-label ts">TypeScript</span></div>
   <pre><code class="language-ts">abstract class Importer {
   // the template method — subclasses never override THIS
@@ -217,7 +218,7 @@ order.shipped.subscribe(e =&gt; analytics.track("order_shipped", e));</code></pr
             fn(event)
 
 order.shipped.subscribe(lambda e: mailer.send_shipped(e["order_id"]))</code></pre>
-  <p>This pattern runs your entire career: DOM events, Node's <code>EventEmitter</code>, RxJS, WebSockets, React's store subscriptions (Redux/Zustand re-render components by exactly this mechanism). Scaled across processes it becomes message queues and Kafka — <a href="/data-intensive#patterns-at-scale">Chapter 6</a> picks that thread up. Two chronic bugs to respect: <strong>leaked subscriptions</strong> (forgetting to unsubscribe keeps dead objects alive — the reason <code>useEffect</code> returns a cleanup function) and <strong>notification cascades</strong> (observer mutates state, triggering observers, triggering…: keep handlers small, or debounce).</p>
+  <p>This pattern runs your entire career: DOM events, Node's <code>EventEmitter</code>, RxJS, WebSockets, React's store subscriptions (Redux/Zustand re-render components by exactly this mechanism). Scaled across processes it becomes message queues and Kafka — <a href="/archive/v1/data-intensive#patterns-at-scale">Chapter 6</a> picks that thread up. Two chronic bugs to respect: <strong>leaked subscriptions</strong> (forgetting to unsubscribe keeps dead objects alive — the reason <code>useEffect</code> returns a cleanup function) and <strong>notification cascades</strong> (observer mutates state, triggering observers, triggering…: keep handlers small, or debounce).</p>
   <div class="callout plain">
     <div class="title">In plain English</div>
     <p>A magazine subscription. The publisher doesn't phone every reader — readers subscribe, issues arrive, readers may cancel anytime. The publisher's job is identical whether it has ten readers or ten million, and it never needs to know a single name. Compare the alternative: the publisher personally maintaining a call list of everyone who might care — and needing an office visit every time someone new does.</p>
@@ -284,7 +285,7 @@ class History:
     def undo(self) -> None:
         if self._done:
             self._done.pop().undo()</code></pre>
-  <p>Once operations are objects, superpowers stack for free: <strong>undo/redo</strong> (two stacks), <strong>queues and schedulers</strong> (every job queue is a list of serialized commands), <strong>macros</strong> (a command holding commands — Composite again), <strong>audit logs</strong> (persist executed commands), <strong>transactional scripts</strong> (run all or undo the prefix). Redux actions are commands minus <code>undo</code>; a database write-ahead log is commands as the source of truth — hold that thought for <a href="/data-intensive">Chapter 6</a>.</p>
+  <p>Once operations are objects, superpowers stack for free: <strong>undo/redo</strong> (two stacks), <strong>queues and schedulers</strong> (every job queue is a list of serialized commands), <strong>macros</strong> (a command holding commands — Composite again), <strong>audit logs</strong> (persist executed commands), <strong>transactional scripts</strong> (run all or undo the prefix). Redux actions are commands minus <code>undo</code>; a database write-ahead log is commands as the source of truth — hold that thought for <a href="/archive/v1/data-intensive">Chapter 6</a>.</p>
   <div class="callout plain">
     <div class="title">In plain English</div>
     <p>A restaurant order ticket. The waiter doesn't shout your meal into the kitchen (a method call, gone in a breath) — they write a ticket: a physical object that can wait in line, be handed between cooks, be cancelled, and survive as a record after dinner. Turning "do this" into "here's a slip that says do this" is the entire pattern, and everything else — undo, queues, logs — is what slips of paper enable.</p>
@@ -592,7 +593,7 @@ class HistoryKeeper {                      // caretaker: stores, never inspects
 class Memento:
     text: str
     cursor: int</code></pre>
-  <p><strong>Snapshot (Memento) vs. reverse-the-operation (Command) is a real engineering trade:</strong> snapshots are simple and always correct but cost memory (mitigate by snapshotting deltas or on coarse boundaries); command-undo is cheap but every operation needs a correct inverse, and some (send email) have none. Serious editors mix both. Your world has absorbed this idea as immutable state: every previous Redux state <em>is</em> a memento, which is why time-travel debugging falls out of Redux for free. Git commits are mementos of your working tree. Database savepoints, game saves, VM snapshots — same shape. And <a href="/data-intensive">Chapter 6</a> will show you snapshot + log-of-commands as exactly how databases recover from crashes.</p>
+  <p><strong>Snapshot (Memento) vs. reverse-the-operation (Command) is a real engineering trade:</strong> snapshots are simple and always correct but cost memory (mitigate by snapshotting deltas or on coarse boundaries); command-undo is cheap but every operation needs a correct inverse, and some (send email) have none. Serious editors mix both. Your world has absorbed this idea as immutable state: every previous Redux state <em>is</em> a memento, which is why time-travel debugging falls out of Redux for free. Git commits are mementos of your working tree. Database savepoints, game saves, VM snapshots — same shape. And <a href="/archive/v1/data-intensive">Chapter 6</a> will show you snapshot + log-of-commands as exactly how databases recover from crashes.</p>
   <div class="callout plain">
     <div class="title">In plain English</div>
     <p>A save point in a video game. The console writes a sealed cartridge of "everything as it was" — you can hold it and slot it back in, but only the game can read what's inside. The alternative to sealed snapshots is undoing your way backward step by step, which requires knowing how to reverse every step. Sometimes rewinding the tape beats retracing your dance moves.</p>
@@ -614,7 +615,7 @@ class Memento:
   <h2 id="visitor">10. Visitor</h2>
   <div class="pattern-meta"><span class="tag">Behavioral</span><span class="tag freq-low">Use rarely — but know it</span></div>
   <p class="intent">Represent an operation to be performed on the elements of an object structure, letting you define new operations without changing the element classes.</p>
-  <p><strong>Problem.</strong> You have a stable family of node types — an AST, a document tree (<a href="/structural#composite">Composite</a> feeds Visitor naturally) — and an ever-growing list of operations over them: type-check, format, lint, compile, count. Adding each operation as a method on every node class means editing the whole family, forever, and stuffing node classes with unrelated concerns.</p>
+  <p><strong>Problem.</strong> You have a stable family of node types — an AST, a document tree (<a href="/archive/v1/structural#composite">Composite</a> feeds Visitor naturally) — and an ever-growing list of operations over them: type-check, format, lint, compile, count. Adding each operation as a method on every node class means editing the whole family, forever, and stuffing node classes with unrelated concerns.</p>
   <p><strong>Solution.</strong> Flip the axis: one visitor class per <em>operation</em>, with a method per node type. Nodes get a single permanent <code>accept(visitor)</code> that calls the visitor method matching their own type — the <em>double dispatch</em> trick that picks code by (node type × operation) pair.</p>
   <div><span class="code-label ts">TypeScript</span></div>
   <pre><code class="language-ts">interface Visitor&lt;R&gt; {
@@ -658,7 +659,7 @@ class NumberNode:
         self.value = value
     def accept(self, v):                 # double dispatch
         return v.number(self)</code></pre>
-  <p><strong>The TS confession:</strong> a discriminated union + exhaustive <code>switch</code> achieves the same "add operations freely" axis with less machinery — and the compiler even errors when a new node type appears unhandled. That's why TS compilers/linters you read will mix both styles. This is the <a href="/foundations#polymorphism">expression problem</a> from Chapter 1 resolved in both directions: <em>new types often?</em> → methods on classes (polymorphism). <em>New operations often?</em> → Visitor or unions+switch. Visitor's remaining edge over switch: visitors are objects — they can carry state across the traversal, be composed, be injected.</p>
+  <p><strong>The TS confession:</strong> a discriminated union + exhaustive <code>switch</code> achieves the same "add operations freely" axis with less machinery — and the compiler even errors when a new node type appears unhandled. That's why TS compilers/linters you read will mix both styles. This is the <a href="/archive/v1/foundations#polymorphism">expression problem</a> from Chapter 1 resolved in both directions: <em>new types often?</em> → methods on classes (polymorphism). <em>New operations often?</em> → Visitor or unions+switch. Visitor's remaining edge over switch: visitors are objects — they can carry state across the traversal, be composed, be injected.</p>
   <div class="callout plain">
     <div class="title">In plain English</div>
     <p>A building inspector visits every room of a finished house — the house doesn't grow an "inspect()" organ in every wall; it just lets the inspector in, and each room tells the inspector which checklist page applies ("I'm a kitchen"). Next month a photographer visits, then an appraiser: new professionals forever, zero renovations. Renovating (new room types) is what's expensive now — every professional needs a new checklist page. You've chosen which change is cheap.</p>
@@ -685,17 +686,17 @@ class NumberNode:
     <li>Command vs. Memento: two roads to undo — costs of each? When do you need both?</li>
     <li>Where exactly is Chain of Responsibility in Express? Where is Observer in Redux?</li>
     <li>State the expression problem, and the two-question test that picks Visitor or polymorphism.</li>
-    <li>Project tasks: <a href="/projects#project-3">Patternboard</a> — event bus (Observer), undoable ops (Command + Memento, both, compared), middleware pipeline (CoR), document lifecycle (State), export over the node tree (Visitor).</li>
+    <li>Project tasks: <a href="/archive/v1/projects#project-3">Patternboard</a> — event bus (Observer), undoable ops (Command + Memento, both, compared), middleware pipeline (CoR), document lifecycle (State), export over the node tree (Visitor).</li>
   </ul>
 
   <div class="page-nav">
-    <a href="/structural"><span class="dir">Previous</span><br><span class="label">← Ch. 4 — Structural</span></a>
-    <a href="/data-intensive"><span class="dir">Next</span><br><span class="label">Ch. 6 — Design in the Large →</span></a>
+    <a href="/archive/v1/structural"><span class="dir">Previous</span><br><span class="label">← Ch. 4 — Structural</span></a>
+    <a href="/archive/v1/data-intensive"><span class="dir">Next</span><br><span class="label">Ch. 6 — Design in the Large →</span></a>
   </div>
 </main>
 
 <footer class="site">
-  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+  Design Patterns for Dummies · <a href="/archive/v1/">home</a> · <a href="/archive/v1/reference">reference</a>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>

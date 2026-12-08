@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 5 — Reliability &amp; Safe Change — Design Patterns for Dummies</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/toolkit">Toolkit</a>
+      <a href="/complexity">1 · Complexity</a>
+      <a href="/objects">2 · Objects</a>
+      <a href="/architecture">3 · Architecture</a>
+      <a href="/data">4 · Data</a>
+      <a href="/reliability" class="active">5 · Reliability</a>
+      <a href="/tracks">6 · Tracks</a>
+      <a href="/patterns">Patterns</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Phase 5 · Weeks 20–23</div>
+  <h1>Reliability, Operations &amp; Safe Change</h1>
+  <p class="lede">How systems fail, the small set of patterns that stop one failure from becoming many, how to see trouble before users do, and how to change a running system without breaking it. You've solved several of these problems in MediaClaw already. This phase gives the solutions their names and fills the gaps.</p>
+
+  <div class="toc">
+    <div class="title">In this chapter</div>
+    <ol>
+      <li><a href="#failure">How systems fail</a></li>
+      <li><a href="#stability">Stability patterns</a></li>
+      <li><a href="#retries">Timeouts, retries, backoff and jitter</a></li>
+      <li><a href="#queues">Queues, overload and Little's Law</a></li>
+      <li><a href="#observability">Observability: build the sensor first</a></li>
+      <li><a href="#parallel-run">Parallel run and shadow compare</a></li>
+      <li><a href="#toggles">Feature toggles</a></li>
+      <li><a href="#tidy">Tidy First? and large-scale change</a></li>
+      <li><a href="#review">Code review as a design tool</a></li>
+      <li><a href="#security">Threat modelling</a></li>
+      <li><a href="#checkpoint">Checkpoint</a></li>
+    </ol>
+  </div>
+
+  <div class="callout read">
+    <div class="title">Read along</div>
+    <p>Nygard, <em>Release It!</em> 2e (part I: stability antipatterns and patterns; plus its security chapter) · AWS Builders' Library: <em>Timeouts, retries, and backoff with jitter</em>; <em>Making retries safe with idempotent APIs</em>; <em>Avoiding insurmountable queue backlogs</em> · Google <em>SRE</em> book ch. 4, 6, 22 (free online) · Marc Brooker's blog on queueing and Little's Law · Bronson et al., <em>Metastable Failures in Distributed Systems</em> (HotOS 2021) · GitHub, <em>Move Fast and Fix Things</em> (Scientist) · Pete Hodgson, <em>Feature Toggles</em> (martinfowler.com) · Beck, <em>Tidy First?</em> · <em>Software Engineering at Google</em> ch. 9, 11, 22 (free online) · Shostack's four-question framework · OWASP Top 10.</p>
+  </div>
+
+  <h2 id="failure">1. How systems fail</h2>
+  <p>Nygard's vocabulary: a <strong>fault</strong> is something going wrong (a slow dependency, a bug); an <strong>error</strong> is incorrect state; a <strong>failure</strong> is the system no longer doing its job. Reliability engineering is about stopping the chain at the first link: faults are inevitable, failures are a design choice.</p>
+  <p>The <strong>stability antipatterns</strong>, the shapes that turn faults into failures:</p>
+  <table>
+    <tr><th>Antipattern</th><th>What it is</th><th>Where you've seen it</th></tr>
+    <tr><td><strong>Integration points</strong></td><td>Every outbound call is a place you can hang, crash, or get garbage back</td><td>Plex, TheTVDB, TMDB, Transmission, trackers, RSS feeds; ElevenLabs/Azure in the Thai content build</td></tr>
+    <tr><td><strong>Cascading failure</strong></td><td>One layer's failure exhausts the layer calling it</td><td>A slow Plex scan holding up a request that holds up the UI</td></tr>
+    <tr><td><strong>Blocked threads</strong> (in Node/Bun: a blocked event loop)</td><td>Everything waits behind one stuck thing</td><td>The incident behind <code>event-loop-lag.ts</code></td></tr>
+    <tr><td><strong>Slow responses</strong></td><td>Worse than failures: they tie up resources and don't trigger error handling</td><td>A feed that answers in 90 s instead of failing fast</td></tr>
+    <tr><td><strong>Unbounded result sets</strong></td><td>"Give me everything" that's fine until it isn't</td><td>An RSS feed returning 10,000 items; a query without <code>LIMIT</code></td></tr>
+    <tr><td><strong>Self-denial / dogpile</strong></td><td>You cause your own load spike (all timers fire at once)</td><td>All feeds polled on the same tick; cache expiry stampede</td></tr>
+    <tr><td><strong>Chain reactions</strong></td><td>One instance fails, the rest get its load and fail too</td><td>Less relevant on one machine; relevant to TTS provider quotas</td></tr>
+  </table>
+
+  <h2 id="stability">2. Stability patterns</h2>
+  <table>
+    <tr><th>Pattern</th><th>What it does</th><th>Minimum viable version</th></tr>
+    <tr><td><strong>Timeouts</strong></td><td>Never wait forever on an integration point</td><td><code>AbortSignal.timeout(ms)</code> on every <code>fetch</code>. No exceptions.</td></tr>
+    <tr><td><strong>Retries with backoff</strong></td><td>Ride out transient faults without hammering</td><td>Capped exponential backoff + jitter; only for idempotent operations</td></tr>
+    <tr><td><strong>Circuit breaker</strong></td><td>After repeated failures, stop calling for a while; probe to recover</td><td>A per-dependency counter and a "skip until" timestamp</td></tr>
+    <tr><td><strong>Bulkheads</strong></td><td>Isolate resources so one failing dependency can't take everything</td><td>Separate queues/concurrency limits per dependency (feeds vs. UI vs. Plex)</td></tr>
+    <tr><td><strong>Steady state</strong></td><td>Anything that accumulates (logs, temp files, rows) must have a purge</td><td>Log rotation; retention jobs; an <code>outbox</code> cleanup</td></tr>
+    <tr><td><strong>Fail fast</strong></td><td>If you know you'll fail, fail immediately</td><td>Validate config at startup; check the breaker before queuing work</td></tr>
+    <tr><td><strong>Back pressure</strong></td><td>Tell producers to slow down when you're full</td><td>Bounded queues that reject or block</td></tr>
+    <tr><td><strong>Load shedding</strong></td><td>Under overload, drop low-priority work to protect high-priority</td><td>MediaClaw's <code>request-priority.ts</code></td></tr>
+  </table>
+  <div class="callout agent">
+    <div class="title">When an agent proposes…</div>
+    <p>…a resilience library (with circuit breakers, bulkheads, rate limiters and metrics) for a daemon with five integration points: it's probably <span class="tag speculative">speculative</span>. A timeout on every call, a shared retry helper and one breaker for the flakiest dependency cover most of the value. Ask which failure this prevents that has actually happened, or that the outbound-call audit shows is likely.</p>
+  </div>
+
+  <h2 id="retries">3. Timeouts, retries, backoff and jitter</h2>
+  <p>Three rules from the AWS Builders' Library:</p>
+  <ol>
+    <li><strong>Retry only what's safe to repeat</strong> (idempotent; see <a href="/data#idempotency">Data §9</a>).</li>
+    <li><strong>Back off exponentially, cap it, and add jitter</strong>. Without jitter, every client that failed at the same moment retries at the same moment: a synchronised retry storm.</li>
+    <li><strong>Retry at one layer only.</strong> Retries at three nested layers multiply: 3 × 3 × 3 = 27 calls for one user action against an already-struggling dependency.</li>
+  </ol>
+  <div class="code-label ts">TypeScript: one shared helper, used at the edge</div>
+<pre><code class="language-ts">type RetryPolicy = { attempts: number; baseMs: number; capMs: number; timeoutMs: number };
+
+export async function withRetry&lt;T&gt;(
+  op: (signal: AbortSignal) =&gt; Promise&lt;T&gt;,
+  policy: RetryPolicy,
+  isRetryable: (err: unknown) =&gt; boolean,
+): Promise&lt;T&gt; {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await op(AbortSignal.timeout(policy.timeoutMs));  // every attempt is bounded
+    } catch (err) {
+      if (attempt + 1 &gt;= policy.attempts || !isRetryable(err)) throw err;
+      const ceiling = Math.min(policy.capMs, policy.baseMs * 2 ** attempt);
+      await sleep(Math.random() * ceiling);                    // "full jitter"
+    }
+  }
+}
+
+// 429/503 with Retry-After: honour it. 400/401/404: never retry — it won't get better.</code></pre>
+  <div class="callout repo">
+    <div class="title">Field note material</div>
+    <p>Son of Anton had a retry storm and fixed it; MediaClaw fixed a TheTVDB retry problem. For week 20, describe both in Nygard's and AWS's terms: which rule was broken (no jitter? nested retries? retrying non-retryable errors?), and which pattern fixed it.</p>
+  </div>
+
+  <h2 id="queues">4. Queues, overload and Little's Law</h2>
+  <p><strong>Little's Law</strong>: <code>L = λ × W</code>. The average number of items in a system equals the arrival rate times the average time each spends there. With 10 feed items/s arriving and 2 s each to process, you'll average 20 in flight. If processing slows to 4 s, you need 40 slots, or the queue grows without bound. It applies to any stable system, regardless of distribution, which makes it the most useful equation in operations.</p>
+  <p>Corollaries worth knowing:</p>
+  <ul>
+    <li><strong>Utilisation near 100% means latency explodes.</strong> Queueing delay grows sharply as a server approaches saturation; aim to run well below it.</li>
+    <li><strong>A queue converts a throughput problem into a latency problem</strong>, and a bounded queue converts it into an error. Unbounded queues hide overload until memory runs out.</li>
+    <li><strong>Head-of-line blocking</strong>: one slow item at the front delays everything behind it. Fix with per-class queues, timeouts, or skipping stalled items, which is exactly what <code>stall-aware-queue.ts</code> does.</li>
+    <li><strong>Admission control</strong>: decide at the door whether to accept work, rather than accepting it and timing out later. Rejecting early is cheaper and kinder.</li>
+    <li><strong>LIFO under overload</strong>: when a backlog builds, the newest requests are the ones whose callers are still waiting; old ones have probably timed out already (AWS, <em>Avoiding insurmountable queue backlogs</em>).</li>
+  </ul>
+  <h3 id="metastable">Metastable failures</h3>
+  <p>Bronson et al. describe failures that <strong>persist after the trigger is gone</strong>: a brief spike causes timeouts → clients retry → load stays high → more timeouts. The system is stuck in a bad stable state even though the original cause has passed. The <em>sustaining effect</em> (usually retries, or a cold cache) is what to design against: retry budgets, backoff, load shedding, and keeping caches warm on restart.</p>
+  <div class="callout lab">
+    <div class="title">Lab (week 21): your two queue files as queueing theory</div>
+    <p>Re-read <code>request-priority.ts</code> and <code>stall-aware-queue.ts</code>. For each, answer: what's λ and W? Is the queue bounded? What happens to an item that never completes? Which pattern from this section does each implement (admission control, load shedding, head-of-line avoidance)? Then write the field note. You'll likely find you built textbook mechanisms from pain alone, which is the strongest evidence that you already have the instinct this course is naming.</p>
+  </div>
+
+  <h2 id="observability">5. Observability: build the sensor first</h2>
+  <p>The SRE book's monitoring advice condenses to the <strong>four golden signals</strong>: latency, traffic, errors, saturation. And alert on <em>symptoms</em> users would notice, not on every cause.</p>
+  <p>The course's rule of thumb (from <a href="/toolkit#pay-now">pay now vs. defer</a>): <strong>build the sensor, not the mechanism.</strong> When you suspect a future need, add the cheap measurement that will tell you when it arrives, instead of building the expensive machinery in advance.</p>
+  <div class="callout repo">
+    <div class="title">The feed-liveness sensor vs. the remote feed registry</div>
+    <p>The remote feed registry (fetch the list of live feeds from a server; drop dead ones) is a plausible future. You haven't yet had a feed die. So: don't build the registry (<span class="tag option">option</span>). Build a sensor (<span class="tag earned">earned</span>): per feed, record the last successful fetch, item count per fetch, and time since the last new item; flag a feed that's been silent or failing for N cycles. When it fires for real, you'll know the registry is needed, and you'll have the data to design it.</p>
+  </div>
+  <div class="code-label ts">TypeScript: the whole sensor</div>
+<pre><code class="language-ts">type FeedHealth = { feedId: string; lastOkAt: number | null; lastItemAt: number | null;
+                    consecutiveFailures: number; lastItemCount: number };
+
+export function classifyFeed(h: FeedHealth, now: number, cfg = { silentAfterMs: 3 * DAY, failingAfter: 5 }) {
+  if (h.consecutiveFailures &gt;= cfg.failingAfter) return 'failing' as const;
+  if (h.lastItemAt !== null &amp;&amp; now - h.lastItemAt &gt; cfg.silentAfterMs) return 'silent' as const;
+  return 'healthy' as const;
+}
+// Pure, testable, ~15 lines. Persist FeedHealth per poll; show it on the dashboard; log on transitions.</code></pre>
+
+  <h2 id="parallel-run">6. Parallel run and shadow compare</h2>
+  <p>When you replace an implementation whose exact behaviour matters, run <strong>both</strong> on real inputs, serve the old result, and record every difference. GitHub's Scientist library made this famous (<em>Move Fast and Fix Things</em>: a merge-engine rewrite verified against production traffic before cutover). Fowler calls it <em>parallel change</em> or <em>dark launching</em>, depending on context.</p>
+  <div class="code-label ts">TypeScript: the core of Scientist in a dozen lines</div>
+<pre><code class="language-ts">export async function experiment&lt;T&gt;(name: string, control: () =&gt; Promise&lt;T&gt;,
+                                    candidate: () =&gt; Promise&lt;T&gt;, same: (a: T, b: T) =&gt; boolean) {
+  const result = await control();                // users always get the old path
+  candidate().then(
+    (c) =&gt; { if (!same(result, c)) log.warn({ name, control: result, candidate: c }, 'mismatch'); },
+    (e) =&gt; log.warn({ name, err: e }, 'candidate threw'),
+  );                                             // never awaited on the request path; never throws
+  return result;
+}</code></pre>
+  <div class="callout repo">
+    <div class="title">You've done this: Codogotchi phase 18</div>
+    <p>Codogotchi's phase-18 plan rejected strangler-style peeling because "the pipeline's danger is interleaving", and ran the new reconciliation pipeline in shadow mode, comparing its output against the old one before cutover. Week 22 archive case: what did shadow-compare catch? How long did it run before the cutover felt safe? What did retro 21's cleanup remove? That's a complete, real example of this section.</p>
+  </div>
+  <p><strong>When to use which</strong>: <a href="/architecture#branch-by-abstraction">branch by abstraction</a> to swap a component; strangler fig to replace a system piece by piece; parallel run when the old behaviour is the spec and you can't fully write it down (matching rules, scheduling algorithms, tone rules).</p>
+
+  <h2 id="toggles">7. Feature toggles</h2>
+  <p>Hodgson's taxonomy, by how long they live and how dynamic they are:</p>
+  <table>
+    <tr><th>Kind</th><th>Purpose</th><th>Lifetime</th></tr>
+    <tr><td>Release toggle</td><td>Ship incomplete code dark; turn on when ready</td><td>Days–weeks. Delete after.</td></tr>
+    <tr><td>Experiment toggle</td><td>A/B test</td><td>Weeks</td></tr>
+    <tr><td>Ops toggle</td><td>Kill switch for a risky or expensive feature</td><td>Can be long-lived</td></tr>
+    <tr><td>Permission toggle</td><td>Features per user/tier (premium, beta)</td><td>Long-lived. Really entitlement logic, not a toggle</td></tr>
+  </table>
+  <p>Toggles are a form of debt: each one doubles the paths to test. <strong>Every release toggle gets a removal date</strong> in the ADR or issue that introduced it. For the Thai app, StoreKit entitlements are permission logic and belong in the domain, not in a flag system.</p>
+
+  <h2 id="tidy">8. <em>Tidy First?</em> and large-scale change</h2>
+  <p>Beck's short book is about the economics of small structural changes: <strong>separate tidyings (structure) from behaviour changes</strong>, in separate commits or PRs; tidy first when it makes the behaviour change cheaper; tidy after when you've learned what the structure should be; sometimes don't tidy at all. It's the "make the change easy, then make the easy change" idea from <em>99 Bottles</em> with a cost model: options, cash flow, coupling.</p>
+  <p><em>Software Engineering at Google</em> ch. 22 (large-scale changes) gives the industrial version: changes too big for one commit are broken into many independent, mechanically verifiable pieces, each safe to land alone. Your week-22 <code>api.ts</code> extraction is a small LSC: one context at a time, each PR leaving the system working.</p>
+  <div class="callout agent">
+    <div class="title">Agent rule: structure and behaviour never share a PR</div>
+    <p>Agents love to "clean up while I'm here". A diff that renames, moves <em>and</em> changes behaviour can't be reviewed: you can't see the behaviour change through the noise. Add to the <a href="/toolkit#agent-checklist">checklist</a>: tidying PRs must pass the existing tests unchanged; behaviour PRs must be small enough to read.</p>
+  </div>
+
+  <h2 id="review">9. Code review as a design tool</h2>
+  <p><em>SWE at Google</em> ch. 9: review's main value isn't catching bugs; it's <strong>knowledge sharing, consistency, and keeping the codebase comprehensible</strong> to people who didn't write it. In the agent era you are the reviewer of nearly every line, so this is the skill the whole course feeds. Ch. 11 (testing overview) adds the test-size vocabulary (small/medium/large, by what resources they may use) and the <strong>Beyoncé rule</strong>: if you liked it, you should have put a test on it.</p>
+  <p>A review order that works for agent diffs:</p>
+  <ol>
+    <li><strong>Shape first</strong>: which files and modules changed? Does that match the design note? Unexpected files are the biggest signal.</li>
+    <li><strong>New abstractions</strong>: each new interface, class, option or config key gets a <a href="/toolkit#ledger">ledger</a> tag.</li>
+    <li><strong>Boundaries</strong>: did a vendor type, SQL or framework type cross a port?</li>
+    <li><strong>Data</strong>: migrations, ids, contracts: the irreversible parts.</li>
+    <li><strong>Tests</strong>: do they test behaviour through the public interface, and did any existing test change?</li>
+    <li><strong>Only then the lines.</strong></li>
+  </ol>
+
+  <h2 id="security">10. Threat modelling</h2>
+  <p>Adam Shostack's four questions are the whole method:</p>
+  <ol>
+    <li><strong>What are we working on?</strong> Draw the system with its <strong>trust boundaries</strong>: lines where data crosses from less trusted to more trusted (internet → your server, user input → SQL, a torrent's filename → your filesystem).</li>
+    <li><strong>What can go wrong?</strong> Walk each boundary with <strong>STRIDE</strong>: Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege.</li>
+    <li><strong>What are we going to do about it?</strong> Mitigate, eliminate, transfer, or accept, explicitly.</li>
+    <li><strong>Did we do a good job?</strong> Review the model against what actually happened.</li>
+  </ol>
+  <table>
+    <tr><th>Product</th><th>Trust boundaries to start with</th></tr>
+    <tr><td>MediaClaw</td><td>Web UI → API (is it exposed beyond localhost? auth?) · RSS/torrent content → parser and filesystem (path traversal in filenames, malicious names) · API keys and Plex tokens at rest and in logs · license verification</td></tr>
+    <tr><td>Thai app</td><td>StoreKit transactions → entitlements (verify signed transactions; never trust a local flag alone) · downloaded audio/content → app (integrity via content hashes) · TTS provider keys (build-time only; never in the app bundle)</td></tr>
+  </table>
+  <div class="callout warn">
+    <div class="title">The one that's easy to miss</div>
+    <p>TTS API keys used by the content build must never ship in the app. That's another reason for build-time synthesis: the app contains only audio files and a manifest; no key exists to extract.</p>
+  </div>
+
+  <h2 id="checkpoint">11. Checkpoint</h2>
+  <ul class="check">
+    <li>Audit every MediaClaw outbound call: timeout, retry policy, backoff, cap. Fix the top three gaps.</li>
+    <li>Explain full jitter and why nested retries multiply.</li>
+    <li>State Little's Law and use it on one MediaClaw queue with real numbers.</li>
+    <li>Explain head-of-line blocking, admission control and load shedding using your two queue files.</li>
+    <li>Explain a metastable failure and its sustaining effect.</li>
+    <li>Ship the feed-liveness sensor; explain "sensor before mechanism".</li>
+    <li>Describe Codogotchi phase 18 as a parallel run; contrast with branch by abstraction and strangler fig.</li>
+    <li>Classify a toggle by Hodgson's taxonomy and give it a removal date.</li>
+    <li>Threat-model both products with STRIDE; fix the top finding.</li>
+  </ul>
+
+  <div class="page-nav">
+    <a href="/data"><span class="dir">Previous</span><br><span class="label">← Phase 4 — Data</span></a>
+    <a href="/tracks"><span class="dir">Next</span><br><span class="label">Phase 6 — Tracks &amp; Capstone →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · v2 · <a href="/reference">reference</a> · <a href="/archive/v1/">v1 archive</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

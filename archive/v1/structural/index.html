@@ -5,29 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ch. 4 — Structural Patterns — Design Patterns for Dummies</title>
 <meta name="description" content="Adapter, Bridge, Composite, Decorator, Facade, Flyweight, and Proxy in TypeScript and Python, with plain-English breakdowns, pros and cons.">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/archive/v1/styles.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
 </head>
 <body>
 <header class="site">
   <div class="inner">
-    <a class="logo" href="/">DP<span>4</span>D</a>
+    <a class="logo" href="/archive/v1/">DP<span>4</span>D</a>
     <nav class="main">
-      <a href="/">Home</a>
-      <a href="/schedule">Schedule</a>
-      <a href="/foundations">1 · Foundations</a>
-      <a href="/principles">2 · Principles</a>
-      <a href="/creational">3 · Creational</a>
-      <a href="/structural" class="active">4 · Structural</a>
-      <a href="/behavioral">5 · Behavioral</a>
-      <a href="/data-intensive">6 · Data</a>
-      <a href="/projects">7 · Projects</a>
-      <a href="/reference">Reference</a>
+      <a href="/archive/v1/">Home</a>
+      <a href="/archive/v1/schedule">Schedule</a>
+      <a href="/archive/v1/foundations">1 · Foundations</a>
+      <a href="/archive/v1/principles">2 · Principles</a>
+      <a href="/archive/v1/creational">3 · Creational</a>
+      <a href="/archive/v1/structural" class="active">4 · Structural</a>
+      <a href="/archive/v1/behavioral">5 · Behavioral</a>
+      <a href="/archive/v1/data-intensive">6 · Data</a>
+      <a href="/archive/v1/projects">7 · Projects</a>
+      <a href="/archive/v1/reference">Reference</a>
     </nav>
   </div>
 </header>
 
 <main>
+  <div class="callout warn"><div class="title">Archived · v1</div><p>This is the original version of the course (GoF-centred, written for a React developer new to OOP), kept as it was on 2026-12-08. The current course lives at <a href="/">the home page</a>.</p></div>
   <div class="kicker">Chapter 4 · Weeks 8–11</div>
   <h1>Structural Patterns</h1>
   <p class="lede">Seven patterns about <strong>composing objects into larger structures</strong> — wrapping, bridging, nesting, and sharing — so the structure can grow without the pieces gripping each other too tightly. Four of them (Adapter, Decorator, Proxy, Facade) are "wrap an object" patterns that differ only in <em>why</em> they wrap; keep that question in front of you all chapter.</p>
@@ -49,7 +50,7 @@
   <h2 id="adapter">1. Adapter</h2>
   <div class="pattern-meta"><span class="tag">Structural</span><span class="tag freq-high">Use constantly</span><span class="tag">a.k.a. Wrapper</span></div>
   <p class="intent">Convert the interface of an existing class into the interface clients expect, so classes with incompatible interfaces can work together.</p>
-  <p><strong>Problem.</strong> Your code is written against <code>Storage</code> (from <a href="/foundations#interfaces">Chapter 1</a>). The company adopts a vendor SDK whose client speaks <code>putObject(bucket, key, bytes)</code>. Neither side can change: you don't own the SDK, and rewriting your code against the SDK would weld you to this vendor.</p>
+  <p><strong>Problem.</strong> Your code is written against <code>Storage</code> (from <a href="/archive/v1/foundations#interfaces">Chapter 1</a>). The company adopts a vendor SDK whose client speaks <code>putObject(bucket, key, bytes)</code>. Neither side can change: you don't own the SDK, and rewriting your code against the SDK would weld you to this vendor.</p>
   <p><strong>Solution.</strong> A small class that implements <em>your</em> interface and translates each call into the vendor's dialect.</p>
   <div><span class="code-label ts">TypeScript</span></div>
   <pre><code class="language-ts">// Their interface (can't change it):
@@ -82,7 +83,7 @@ class VendorStorageAdapter implements Storage {
     def load(self, key: str) -> str | None:
         data = self._client.get_object(self._bucket, key)
         return data.decode() if data else None</code></pre>
-  <p>The strategic payoff is bigger than the mechanism: adapters are how you keep third-party code at the <em>edges</em> of your system. Your core defines interfaces (<a href="/principles#dip">DIP</a>); adapters at the boundary translate. That architecture has a name — <em>ports and adapters</em> (hexagonal) — and you'll meet it again in the capstone.</p>
+  <p>The strategic payoff is bigger than the mechanism: adapters are how you keep third-party code at the <em>edges</em> of your system. Your core defines interfaces (<a href="/archive/v1/principles#dip">DIP</a>); adapters at the boundary translate. That architecture has a name — <em>ports and adapters</em> (hexagonal) — and you'll meet it again in the capstone.</p>
   <div class="callout plain">
     <div class="title">In plain English</div>
     <p>It's the travel plug. Your laptop's plug (your interface) and the wall socket (their interface) both refuse to change, so a cheap dumb object in between translates shapes. Crucially, the adapter adds no new features — electricity in, electricity out — it only translates. If it starts adding behavior, it's becoming a Decorator.</p>
@@ -143,7 +144,7 @@ class VendorStorageAdapter implements Storage {
   <h2 id="decorator">3. Decorator</h2>
   <div class="pattern-meta"><span class="tag">Structural</span><span class="tag freq-high">Use constantly</span><span class="tag">a.k.a. Wrapper</span></div>
   <p class="intent">Attach additional responsibilities to an object dynamically, by wrapping it in an object with the <em>same interface</em>.</p>
-  <p><strong>Problem.</strong> You want caching on your storage. And logging. And metrics. Subclassing gives you the <a href="/principles#composition">N×M explosion</a> (<code>CachedLoggedStorage</code>, <code>LoggedMeteredStorage</code>…), and you can't change the mix at runtime.</p>
+  <p><strong>Problem.</strong> You want caching on your storage. And logging. And metrics. Subclassing gives you the <a href="/archive/v1/principles#composition">N×M explosion</a> (<code>CachedLoggedStorage</code>, <code>LoggedMeteredStorage</code>…), and you can't change the mix at runtime.</p>
   <p><strong>Solution.</strong> Each feature is a class that implements <code>Storage</code> <em>and wraps</em> a <code>Storage</code> — doing its bit, then delegating inward. Same interface in and out means decorators stack in any order, and callers can't tell a wrapped object from a bare one.</p>
   <div><span class="code-label ts">TypeScript</span></div>
   <pre><code class="language-ts">class CachedStorage implements Storage {
@@ -282,7 +283,7 @@ class Folder:
   <div class="pattern-meta"><span class="tag">Structural</span><span class="tag freq-med">Use sometimes</span></div>
   <p class="intent">Decouple an abstraction from its implementation so the two can vary independently.</p>
   <p><strong>Problem.</strong> Two axes of change in one hierarchy: shapes (circle, square) × renderers (SVG, canvas). Subclassing gives <code>SvgCircle</code>, <code>CanvasCircle</code>, <code>SvgSquare</code>… — the multiplication trap again, but now <em>both</em> axes are class hierarchies you own.</p>
-  <p><strong>Solution.</strong> Split into two hierarchies — the <em>abstraction</em> (what users talk to: shapes) holding a reference to the <em>implementation</em> (the low-level workhorse: renderers). The reference is the bridge. This is <a href="/principles#composition">composition-over-inheritance</a> applied to a whole hierarchy at once.</p>
+  <p><strong>Solution.</strong> Split into two hierarchies — the <em>abstraction</em> (what users talk to: shapes) holding a reference to the <em>implementation</em> (the low-level workhorse: renderers). The reference is the bridge. This is <a href="/archive/v1/principles#composition">composition-over-inheritance</a> applied to a whole hierarchy at once.</p>
   <div><span class="code-label ts">TypeScript</span></div>
   <pre><code class="language-ts">// Implementation hierarchy: low-level drawing primitives
 interface Renderer {
@@ -469,17 +470,17 @@ class Tree:
     <li>Recite the four-wrappers table from memory — it's the chapter in miniature.</li>
     <li>What's the two-question test for Bridge? ("Can you name two independent reasons this hierarchy grows?")</li>
     <li>Why must flyweight state be immutable? What bug happens otherwise?</li>
-    <li>Project tasks: in <a href="/projects#project-2">Componentry</a> — component tree as Composite, external libs behind Adapters, data layer wrapped in Cache/Log Decorators, render targets Bridged, heavy assets behind a virtual Proxy.</li>
+    <li>Project tasks: in <a href="/archive/v1/projects#project-2">Componentry</a> — component tree as Composite, external libs behind Adapters, data layer wrapped in Cache/Log Decorators, render targets Bridged, heavy assets behind a virtual Proxy.</li>
   </ul>
 
   <div class="page-nav">
-    <a href="/creational"><span class="dir">Previous</span><br><span class="label">← Ch. 3 — Creational</span></a>
-    <a href="/behavioral"><span class="dir">Next</span><br><span class="label">Ch. 5 — Behavioral Patterns →</span></a>
+    <a href="/archive/v1/creational"><span class="dir">Previous</span><br><span class="label">← Ch. 3 — Creational</span></a>
+    <a href="/archive/v1/behavioral"><span class="dir">Next</span><br><span class="label">Ch. 5 — Behavioral Patterns →</span></a>
   </div>
 </main>
 
 <footer class="site">
-  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+  Design Patterns for Dummies · <a href="/archive/v1/">home</a> · <a href="/archive/v1/reference">reference</a>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>

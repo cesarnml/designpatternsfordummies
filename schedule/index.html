@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The 26-Week Schedule — Design Patterns for Dummies</title>
-<meta name="description" content="A six-month, 3–4 hours/day, 5 days/week study schedule across Dive Into Design Patterns, Head First Design Patterns, GoF, and DDIA.">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -14,302 +13,454 @@
     <nav class="main">
       <a href="/">Home</a>
       <a href="/schedule" class="active">Schedule</a>
-      <a href="/foundations">1 · Foundations</a>
-      <a href="/principles">2 · Principles</a>
-      <a href="/creational">3 · Creational</a>
-      <a href="/structural">4 · Structural</a>
-      <a href="/behavioral">5 · Behavioral</a>
-      <a href="/data-intensive">6 · Data</a>
-      <a href="/projects">7 · Projects</a>
+      <a href="/toolkit">Toolkit</a>
+      <a href="/complexity">1 · Complexity</a>
+      <a href="/objects">2 · Objects</a>
+      <a href="/architecture">3 · Architecture</a>
+      <a href="/data">4 · Data</a>
+      <a href="/reliability">5 · Reliability</a>
+      <a href="/tracks">6 · Tracks</a>
+      <a href="/patterns">Patterns</a>
       <a href="/reference">Reference</a>
     </nav>
   </div>
 </header>
 
-<main>
+<main class="wide">
   <div class="kicker">The plan</div>
   <h1>The 26-Week Schedule</h1>
-  <p class="lede">Six months · 5 days a week · 3–4 hours a day. Built for depth, not speed — patterns are absorbed by writing code, so every week mixes reading with implementation, and every phase ends in a project.</p>
+  <p class="lede">Six days a week, 4.5–5 hours a day, 25–30 hours a week. Every day opens with about 1.5 hours of reading; the rest is a lab. One day off. Thai study fills the rest of your day.</p>
 
-  <h2>How a study day works</h2>
-  <p>Split each 3–4 hour day into three blocks:</p>
+  <h2>The weekly rhythm</h2>
   <table>
-    <tr><th>Block</th><th>Time</th><th>What you do</th></tr>
-    <tr><td><strong>Read</strong></td><td>~60–75 min</td><td>The assigned book chapter(s) and the matching section of this site. Head First first (intuition), then Dive Into (precision), then GoF (reference — skim).</td></tr>
-    <tr><td><strong>Code along</strong></td><td>~60–75 min</td><td>Re-implement the day's pattern from memory in TypeScript, then again in Python. No copy-paste. Compare with the site's version afterward.</td></tr>
-    <tr><td><strong>Project</strong></td><td>~60–90 min</td><td>Apply the week's material to the current <a href="/projects">project</a>. This block is where the learning actually sticks.</td></tr>
+    <tr><th>Day</th><th>Reading (~1.5 h)</th><th>Then (~3 h)</th></tr>
+    <tr><td><b>Mon</b></td><td>Book chapters</td><td><strong>MediaClaw lab</strong>: real roadmap work where possible</td></tr>
+    <tr><td><b>Tue</b></td><td>Book chapters</td><td><strong>Thai app lab</strong>: greenfield, designed on purpose</td></tr>
+    <tr><td><b>Wed</b></td><td>Essays and talks (longer block)</td><td>Hand-built ✋ mechanisms, or an archive case study (a Codogotchi/Son of Anton retro)</td></tr>
+    <tr><td><b>Thu</b></td><td>Book chapters</td><td><strong>MediaClaw lab</strong></td></tr>
+    <tr><td><b>Fri</b></td><td>Book chapters</td><td><strong>Thai app lab</strong></td></tr>
+    <tr><td><b>Sat</b></td><td>Re-read your highlights</td><td>Field note · ledger · rejected-proposals log · glossary · catch-up (lighter day)</td></tr>
   </table>
+  <div class="legend"><span><b style="color:var(--purple)">MC</b> MediaClaw</span><span><b style="color:var(--green)">TH</b> Thai app</span><span><b style="color:var(--accent)">WED</b> deep read / ✋ / archive</span><span><b style="color:var(--amber)">SAT</b> review</span></div>
   <div class="callout plain">
-    <div class="title">In plain English</div>
-    <p>Reading about patterns feels productive but evaporates in days. The schedule forces the same idea through your eyes (reading), your fingers (coding along), and your judgment (deciding whether your project actually needs it). Judgment is the real skill — the last block is the one you can't skip.</p>
-  </div>
-  <div class="callout warn">
     <div class="title">Pacing rules</div>
-    <p><strong>It's a rubber schedule.</strong> If a week's material lands in three days, pull the next week forward. If Bridge or Visitor takes two extra days, take them — nothing downstream breaks. The only fixed rule: never start a new phase with the previous phase's project unfinished. Fridays are deliberately lighter (review + flashcards + project) to absorb slippage.</p>
+    <p>This is a rubber schedule. If a week lands early, pull the next one forward. If DDIA chapter 8 needs three extra days, take them; nothing downstream breaks. Two rules are fixed: <strong>Saturday's field note and ledger update are never skipped</strong> (they're where the learning consolidates), and <strong>every design note is written before the agent writes code</strong>.</p>
   </div>
 
-  <div class="phase-label">Phase 1 — Foundations (Weeks 1–4)</div>
-  <p>Goal: think in objects as fluently as you think in components. Site chapters <a href="/foundations">1</a> and <a href="/principles">2</a>.</p>
+  <!-- ================= PHASE 1 ================= -->
+  <div class="phase-label" id="phase-1">Phase 1: Complexity, taste and evolutionary design (Weeks 1–3) · <a href="/complexity">chapter</a></div>
 
-  <div class="week"><span class="wk">Week 1</span>
-    <h3>OOP mechanics in TypeScript and Python</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Site ch. 1 §1–3 — objects &amp; classes from a closure/hooks perspective. TS: <code>class</code>, <code>private</code>/<code>readonly</code>, getters. Python: <code>__init__</code>, properties, dunder methods.</li>
-      <li><strong>Wed–Thu:</strong> Site ch. 1 §4–6 — interfaces &amp; structural typing in TS; <code>Protocol</code> and ABCs in Python; inheritance mechanics in both.</li>
-      <li><strong>Fri:</strong> Drill: model a small domain (library, parking lot) twice — once in each language.</li>
+  <div class="week" id="w1">
+    <div class="wk">Week 1</div>
+    <h3>What complexity is · the toolkit · Ling week</h3>
+    <p class="goal">Leave with a working definition of complexity, a ledger and a checklist, and a product teardown.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read Ousterhout ch. 1–3 (nature of complexity; strategic vs. tactical). Site: <a href="/complexity#what">§1–2</a>. <strong>MC:</strong> set up the course folder in the repo (<code>docs/course/</code>: ledger, rejections log, glossary, field notes). Start the <strong>change-amplification count</strong>: list your last 20 feature commits.</span></li>
+      <li><span class="d th">TUE</span><span>Read Ousterhout ch. 4–5 (deep modules; information hiding). <strong>TH:</strong> start the Ling trial (check the paywall terms first, see <a href="/tracks#ling">Tracks §2.1</a>); begin the teardown template alongside your study.</span></li>
+      <li><span class="d">WED</span><span>Essays: Parnas 1972 <em>On the Criteria…</em> · Fowler <em>Yagni</em> · Metz <em>The Wrong Abstraction</em>. Site: <a href="/toolkit">Toolkit</a>, all of it. Write your copies of the checklist and ledger.</span></li>
+      <li><span class="d mc">THU</span><span>Read Ousterhout ch. 6–7. <strong>MC:</strong> finish the count: files touched per feature, and which files appear most. Those are your amplification hot spots.</span></li>
+      <li><span class="d th">FRI</span><span>Read Ousterhout ch. 8–9. <strong>TH:</strong> teardown, continued: lesson structure, exercise types, script and tone teaching, review mechanics, paywall.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: "deep vs. shallow" in one MediaClaw module. Ledger v0 (first 5 entries). Glossary: complexity, change amplification, cognitive load, unknown unknowns, deep module.</span></li>
     </ul>
-    <div class="books">📖 Dive Into DP: "Basics of OOP" · Head First: Intro + ch. 1 (first pass, just absorb the style)</div>
+    <div class="deliver"><strong>Deliverables:</strong> change-amplification report · ledger v0 · checklist v0 · Ling teardown notes</div>
   </div>
 
-  <div class="week"><span class="wk">Week 2</span>
-    <h3>Polymorphism, composition, and the FP bridge</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Site ch. 1 §7–8 — polymorphism; why "program to an interface" is dependency injection by another name.</li>
-      <li><strong>Wed–Thu:</strong> Site ch. 1 §9 — the FP↔OOP Rosetta stone: strategy≈callback, decorator≈HOC, observer≈event emitter. When objects beat closures (many operations over shared state, lifecycle).</li>
-      <li><strong>Fri:</strong> Refactor a piece of your own past React/utility code into an OO design; write a paragraph on whether it got better or worse, and why.</li>
+  <div class="week" id="w2">
+    <div class="wk">Week 2</div>
+    <h3>Simplicity, and the case against cleverness</h3>
+    <p class="goal">Read two opposing schools on purpose (Ousterhout vs. Clean Code) and form your own view.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read Ousterhout ch. 10–12 (define errors out of existence; design it twice; comments). <strong>MC:</strong> deep vs. shallow survey of <code>api.ts</code>, <code>repository.ts</code>, <code>transmission.ts</code>, <code>pipeline.ts</code>: interface size vs. what each hides.</span></li>
+      <li><span class="d th">TUE</span><span>Read Ousterhout ch. 13–16. <strong>TH:</strong> finish the Ling teardown; list the three things that annoyed you most.</span></li>
+      <li><span class="d">WED</span><span>Essays and talks: Moseley &amp; Marks <em>Out of the Tar Pit</em> (§1–7) · Hickey <em>Simple Made Easy</em> · Abramov <em>Goodbye, Clean Code</em> · <em>The Grug Brained Developer</em>.</span></li>
+      <li><span class="d mc">THU</span><span>Read Ousterhout ch. 17–end. Then the <code>aposd-vs-clean-code</code> debate (Ousterhout and Martin, on GitHub). <strong>MC:</strong> audit 10 comments in <code>src/</code>: which explain what the code can't, and which narrate history?</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> write the <strong>product brief</strong>: audience, the core loop, non-goals, fair-pricing hypothesis, what you'll do better than Ling.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: one place MediaClaw "defines an error out of existence" (or should). Your one-page position: where you side with Ousterhout vs. Martin, and why.</span></li>
     </ul>
-    <div class="books">📖 GoF ch. 1 (Introduction) — slow read, it's the best 40 pages in the book</div>
+    <div class="deliver"><strong>Deliverables:</strong> complexity memo (MediaClaw module survey) · product brief · Ousterhout-vs-Martin position</div>
   </div>
 
-  <div class="week"><span class="wk">Week 3</span>
-    <h3>Design principles</h3>
-    <ul>
-      <li><strong>Mon:</strong> Site ch. 2 §1 — encapsulate what varies; program to interfaces.</li>
-      <li><strong>Tue:</strong> Site ch. 2 §2 — composition over inheritance (the single most load-bearing idea in this course).</li>
-      <li><strong>Wed–Thu:</strong> Site ch. 2 §3 — SOLID: SRP + OCP, then LSP + ISP + DIP. Code every violation/fix pair in both languages.</li>
-      <li><strong>Fri:</strong> Site ch. 2 §4 — UML crash course. Redraw three diagrams from Dive Into DP from memory.</li>
+  <div class="week" id="w3">
+    <div class="wk">Week 3</div>
+    <h3>How real systems grow</h3>
+    <p class="goal">Evolutionary design: the theory of what happened to MediaClaw and Codogotchi, and the ledger baseline.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read Foote &amp; Yoder <em>Big Ball of Mud</em>. Site: <a href="/complexity#evolution">§6–8</a>. <strong>MC: git archaeology, part 1.</strong> Find the commits where music, podcasts, Discovery and licensing first arrived (<code>git log --diff-filter=A -- src/music</code> etc.).</span></li>
+      <li><span class="d th">TUE</span><span>Read Fowler <em>Is Design Dead?</em>. <strong>TH: Explore-stage spikes.</strong> One SwiftUI lesson screen, throwaway. Start the <strong>TTS bake-off</strong> list: 30 phrases including tone minimal pairs (<a href="/tracks#tts">Tracks §2.3</a>).</span></li>
+      <li><span class="d">WED</span><span>Cunningham <em>Debt Metaphor</em> (video) · Beck's 3X (Explore / Expand / Extract) · Gall's Law · Lehman's laws. <strong>Archive case:</strong> Codogotchi option surface: count the reachable states of modes × session pets × cap × TTL × grandfather × last-active, then skim retros 15–17.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC: archaeology, part 2.</strong> For each arrival, write the design note you'd have written <em>that day</em>, with only what you knew then. Was a boundary warranted yet?</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> run the TTS bake-off (Apple on-device, Azure, Google Chirp 3 HD, ElevenLabs free tier). Score naturalness and <strong>tone accuracy</strong>. Check current free-tier and commercial terms on each pricing page.</span></li>
+      <li><span class="d sat">SAT</span><span><strong>Ledger baseline</strong> for MediaClaw (aim for 20+ entries, every tag represented). Phase 1 retro: what changed in how you read code?</span></li>
     </ul>
-    <div class="books">📖 Dive Into DP: "Software Design Principles" + "SOLID Principles" · GoF ch. 2 (case study — skim)</div>
+    <div class="deliver"><strong>Deliverables:</strong> archaeology report · MediaClaw ledger baseline · TTS bake-off results · Codogotchi state-space count</div>
   </div>
 
-  <div class="week"><span class="wk">Week 4</span>
-    <h3>Mini-project 1: the pattern-free baseline</h3>
-    <ul>
-      <li><strong>Mon–Thu:</strong> Build <a href="/projects#project-1">Project 1 (Taskline CLI)</a> in TypeScript with your best current judgment — <em>deliberately without patterns</em>. This codebase becomes the "before" you'll refactor all course long.</li>
-      <li><strong>Fri:</strong> Port the core to Python. Write a short design retro: where did change feel expensive? Those spots are where patterns will land.</li>
+  <!-- ================= PHASE 2 ================= -->
+  <div class="phase-label" id="phase-2">Phase 2: Objects, tests and patterns (Weeks 4–8) · <a href="/objects">chapter</a></div>
+
+  <div class="week" id="w4">
+    <div class="wk">Week 4</div>
+    <h3>Responsibility and smells</h3>
+    <p class="goal">POODR's frame (design is about managing change), plus the smell vocabulary for code review.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read <strong>POODR ch. 1</strong>. Site: <a href="/objects#poodr">§1</a>. <strong>MC:</strong> responsibility map of <code>createApiFetch</code>. Cluster its ~105 routes by the noun they serve.</span></li>
+      <li><span class="d th">TUE</span><span>Read <strong>POODR ch. 2</strong> (single responsibility). <strong>TH:</strong> domain model on paper: Lexeme, Syllable, Tone, Script, Card, Review, Lesson. CRC cards (Class, Responsibilities, Collaborators) before any types.</span></li>
+      <li><span class="d">WED</span><span>Read <em>Refactoring</em> 2e ch. 1–2; watch Metz <em>All the Little Things</em>. Connect it to <em>99 Bottles</em>: Shameless Green and the flocking rules.</span></li>
+      <li><span class="d mc">THU</span><span>Read <em>Refactoring</em> ch. 3 (bad smells). <strong>MC:</strong> smell hunt: find one real instance each of Long Function, Large Class, Shotgun Surgery, Divergent Change, Feature Envy, Data Clumps, Primitive Obsession, Speculative Generality.</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> turn the CRC cards into Swift types in a <em>pure domain package</em> (no SwiftUI import). Keep it small.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: one smell, its canonical refactoring, and whether you'd apply it. Smell glossary v1.</span></li>
     </ul>
-    <div class="books">📖 Catch-up / re-read week for the books</div>
+    <div class="deliver"><strong>Deliverables:</strong> <code>createApiFetch</code> responsibility map · smell glossary · Thai domain package skeleton</div>
   </div>
 
-  <div class="phase-label">Phase 2 — Creational Patterns (Weeks 5–7)</div>
-  <p>Goal: control object creation. Site chapter <a href="/creational">3</a>.</p>
-
-  <div class="week"><span class="wk">Week 5</span>
-    <h3>Factory Method &amp; Abstract Factory</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Factory Method — read, implement in TS + Python, apply to Project 1 (pluggable output renderers).</li>
-      <li><strong>Wed–Thu:</strong> Abstract Factory — families of related objects; themed component kits.</li>
-      <li><strong>Fri:</strong> Compare the two; write the one-paragraph "when I'd reach for each" note that goes in your personal pattern journal.</li>
+  <div class="week" id="w5">
+    <div class="wk">Week 5</div>
+    <h3>Dependencies and interfaces</h3>
+    <p class="goal">Which way should dependencies point, and what should a message look like?</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read <strong>POODR ch. 3</strong> (managing dependencies). <strong>MC:</strong> for 5 routes, list which of the ~40 fields of <code>ApiFetchDeps</code> each actually uses. Sketch the dependency graph.</span></li>
+      <li><span class="d th">TUE</span><span>Read <strong>POODR ch. 4</strong> (flexible interfaces). <strong>TH:</strong> sequence diagrams for "a review session" and "learn a new word". Messages first, objects second.</span></li>
+      <li><span class="d">WED</span><span>Metz talk <em>Polly Want a Message</em>. Site: <a href="/objects#dependencies">§3–4</a>, dependency inversion. <strong>Archive case:</strong> Son of Anton's <code>PlatformAdapters</code> object passed through a context: dependency injection without a framework.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> write a dependency memo: where do stable things depend on volatile things? (Vendor clients inside route logic, etc.)</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> define the domain package's public interface: what does the UI layer ask for? Keep it message-shaped.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: "Demeter violation" or "dependency direction" in MediaClaw. Ledger update.</span></li>
     </ul>
-    <div class="books">📖 Head First ch. 4 (Factory) · Dive Into DP: Factory Method, Abstract Factory · GoF entries as reference</div>
+    <div class="deliver"><strong>Deliverables:</strong> dependency memo · Thai domain public interface</div>
   </div>
 
-  <div class="week"><span class="wk">Week 6</span>
-    <h3>Builder &amp; Prototype</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Builder — telescoping constructors, fluent APIs, the director. Contrast with TS object literals + defaults (when is Builder actually worth it?).</li>
-      <li><strong>Wed–Thu:</strong> Prototype — cloning, deep vs. shallow copy, Python's <code>copy</code> module, structuredClone.</li>
-      <li><strong>Fri:</strong> Review + project: add a query/report builder to Taskline.</li>
+  <div class="week" id="w6">
+    <div class="wk">Week 6</div>
+    <h3>Roles, duck typing, and the first patterns</h3>
+    <p class="goal">Roles over classes; recognise Strategy, Adapter, Template Method, Observer, Command. Build the tone engine by hand.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read <strong>POODR ch. 5</strong> (duck typing). <strong>MC:</strong> review the four torrent sources as a role: is the shared interface right, or shaped like the first source?</span></li>
+      <li><span class="d th">TUE</span><span>Read <strong>POODR ch. 7</strong> (sharing role behaviour). <strong>TH: ✋ tone-rule engine</strong>, part 1: consonant class × tone mark × live/dead syllable × vowel length → tone, as a pure function. Make illegal states unrepresentable.</span></li>
+      <li><span class="d">WED</span><span><em>Dive Into Design Patterns</em>: Strategy, Adapter, Template Method, Observer, Command, read for <strong>recognition</strong>. Site: <a href="/patterns">Patterns</a> cards. Yegge <em>Execution in the Kingdom of Nouns</em>.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> find each of the five patterns in MediaClaw, or note its absence. For each found: is the force present? Ledger tags.</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH: ✋ tone engine</strong>, part 2: property-based tests over all class × mark × syllable combinations; verify against a Thai tone chart.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: Strategy-as-a-function vs. Strategy-as-an-object, in TS and Swift. Pattern-recognition sheet v1.</span></li>
     </ul>
-    <div class="books">📖 Dive Into DP: Builder, Prototype · GoF entries</div>
+    <div class="deliver"><strong>Deliverables:</strong> tone engine with property tests · pattern sheet v1</div>
   </div>
 
-  <div class="week"><span class="wk">Week 7</span>
-    <h3>Singleton, creational review, project</h3>
-    <ul>
-      <li><strong>Mon:</strong> Singleton — and why it's the most misused pattern; module-scope singletons in TS/Python; DI as the usual better answer.</li>
-      <li><strong>Tue–Thu:</strong> Creational refactor pass on Project 1; then start <a href="/projects#project-2">Project 2 (Componentry)</a> scaffold using a factory-driven core.</li>
-      <li><strong>Fri:</strong> Self-test: from the <a href="/reference">reference</a> cheat sheet, cover the right column and recite intent + one pro + one con for all five creational patterns.</li>
+  <div class="week" id="w7">
+    <div class="wk">Week 7</div>
+    <h3>Inheritance, composition, and the functional core</h3>
+    <p class="goal">When to inherit, when to compose, and the architecture of Codogotchi's best refactor.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read <strong>POODR ch. 6</strong> (inheritance). <strong>MC:</strong> classify MediaClaw's ~100 classes (Store / Client / Service / Cache / Error). Name each role, or note "none, and that's fine".</span></li>
+      <li><span class="d th">TUE</span><span>Read <strong>POODR ch. 8</strong> (composition). <strong>TH:</strong> the lesson flow as a state machine, two ways: a discriminated-union enum with exhaustive switch vs. the State pattern. Keep one, on evidence.</span></li>
+      <li><span class="d">WED</span><span>Metz talk <em>Nothing is Something</em>; <em>Dive Into DP</em>: Composite, Decorator, State, Proxy, Facade, Factory Method, Builder (recognition). Bernhardt's <em>Boundaries</em>. <strong>Archive case:</strong> Codogotchi phase 18 plan + retro (derive / diff / apply). Site: <a href="/objects#functional-core">§7</a>.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> where is MediaClaw's functional core? Find the pure decision logic (matching, stall verdicts) vs. the shell (HTTP, SQLite, Transmission).</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> implement the lesson state machine in the domain package; the view only renders state and sends events.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: "reconciliation loop": Codogotchi's pool, React's reconciler, Kubernetes controllers. Pattern sheet v2.</span></li>
     </ul>
-    <div class="books">📖 Head First ch. 5 (Singleton) · Head First ch. 8 (skim ahead)</div>
+    <div class="deliver"><strong>Deliverables:</strong> MediaClaw class-role inventory · lesson state machine · pattern sheet v2</div>
   </div>
 
-  <div class="phase-label">Phase 3 — Structural Patterns (Weeks 8–11)</div>
-  <p>Goal: compose objects into larger structures without coupling everything to everything. Site chapter <a href="/structural">4</a>.</p>
-
-  <div class="week"><span class="wk">Week 8</span>
-    <h3>Adapter &amp; Facade</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Adapter — wrapping third-party/legacy interfaces; ports &amp; adapters preview.</li>
-      <li><strong>Wed–Thu:</strong> Facade — simplifying subsystems; your API-client wrapper was already one.</li>
-      <li><strong>Fri:</strong> Project 2: wrap two "external" libraries behind adapters so the core never imports them directly.</li>
+  <div class="week" id="w8">
+    <div class="wk">Week 8</div>
+    <h3>Tests as design feedback</h3>
+    <p class="goal">What to test, what not to, and how test pain reveals design problems.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read <strong>POODR ch. 9</strong> (cost-effective tests). <strong>MC:</strong> review <code>docs/engineering/tdd-workflow.md</code> against POODR's rules. Where do they agree, and where does the doc go further?</span></li>
+      <li><span class="d th">TUE</span><span>Read Fowler <em>Mocks Aren't Stubs</em>. <strong>TH:</strong> test strategy ADR: pure core (tone engine, scheduler, state machine) heavily tested; the UI lightly; no mocks inside the domain.</span></li>
+      <li><span class="d">WED</span><span>Metz <em>The Magic Tricks of Testing</em> · Ian Cooper <em>TDD, Where Did It All Go Wrong</em> · <em>The Practical Test Pyramid</em> · <em>Just Say No to More End-to-End Tests</em>. <strong>Archive case:</strong> Son of Anton's 19k lines of tests: sample 15.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> sample 10 MediaClaw tests. For each: does it test a contract or an implementation detail? Would a refactor break it?</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> wire FSRS (pick a library or implement from spec; record why). Scheduler tests over a simulated month of reviews.</span></li>
+      <li><span class="d sat">SAT</span><span><strong>Phase 2 retro.</strong> Checklist v2 (add the Phase 2 questions). Ledger update.</span></li>
     </ul>
-    <div class="books">📖 Head First ch. 7 (Adapter &amp; Facade) · Dive Into DP entries</div>
+    <div class="deliver"><strong>Deliverables:</strong> test-sample audit ×2 · Thai test-strategy ADR · scheduler with tests</div>
   </div>
 
-  <div class="week"><span class="wk">Week 9</span>
-    <h3>Decorator &amp; Composite</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Decorator — layered behavior; streams; HOCs finally explained properly.</li>
-      <li><strong>Wed–Thu:</strong> Composite — part-whole trees; this is the DOM, your component tree, and every file system.</li>
-      <li><strong>Fri:</strong> Project 2: component tree = Composite; add logging/caching decorators to the data layer.</li>
+  <!-- ================= PHASE 3 ================= -->
+  <div class="phase-label" id="phase-3">Phase 3: Architecture, domains, boundaries (Weeks 9–12) · <a href="/architecture">chapter</a></div>
+
+  <div class="week" id="w9">
+    <div class="wk">Week 9</div>
+    <h3>Ports, adapters, and the domain model</h3>
+    <p class="goal">Hexagonal architecture end to end, and a skeleton for the Thai app that enforces it.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read <em>Architecture Patterns with Python</em> ch. 1–2 (domain model; repository). Site: <a href="/architecture#hexagonal">§1–2</a>. <strong>MC:</strong> map the current layering: where does domain logic live, and where do HTTP and SQLite leak into it?</span></li>
+      <li><span class="d th">TUE</span><span>Read ch. 3–4 (coupling and abstractions; service layer). <strong>TH:</strong> architecture skeleton ADR: SwiftUI views → app services → pure domain → persistence.</span></li>
+      <li><span class="d">WED</span><span>Cockburn <em>Hexagonal Architecture</em> (original article) · Uncle Bob's <em>The Clean Architecture</em> post · read ch. 5 (TDD in high and low gear).</span></li>
+      <li><span class="d mc">THU</span><span>Read ch. 6–7 (unit of work; aggregates). <strong>MC:</strong> is <code>repository.ts</code> a Repository in the book's sense? What's its aggregate?</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> add a <strong>purity test</strong>: the domain package may not import SwiftUI or the persistence framework (modelled on Codogotchi's <code>PoolDerivePurityGateTests</code>).</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: "repository" vs. "DAO" vs. "store" in your code. Ledger update.</span></li>
     </ul>
-    <div class="books">📖 Head First ch. 3 (Decorator) + ch. 9 second half (Composite) · Dive Into DP entries</div>
+    <div class="deliver"><strong>Deliverables:</strong> MediaClaw layering map · Thai skeleton + purity test + ADR</div>
   </div>
 
-  <div class="week"><span class="wk">Week 10</span>
-    <h3>Bridge &amp; Proxy</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Bridge — splitting abstraction from implementation; the "two independent axes of change" test.</li>
-      <li><strong>Wed–Thu:</strong> Proxy — lazy loading, access control, caching; ES <code>Proxy</code>; how Vue/MobX reactivity works.</li>
-      <li><strong>Fri:</strong> Review day: Adapter vs. Bridge vs. Proxy vs. Decorator — the four wrap-something patterns, one table, from memory.</li>
+  <div class="week" id="w10">
+    <div class="wk">Week 10</div>
+    <h3>Domains and bounded contexts</h3>
+    <p class="goal">Draw MediaClaw's context map, the map that should have existed when music arrived.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read Khononov ch. 1–2 (business domains; discovering knowledge). <strong>MC:</strong> classify subdomains: core (matching, stall rule, identity), supporting, generic.</span></li>
+      <li><span class="d th">TUE</span><span>Read Khononov ch. 3 (bounded contexts). <strong>TH:</strong> context map: curriculum/content, practice/SRS, audio, progress, billing. Which does v1 not need?</span></li>
+      <li><span class="d">WED</span><span>King <em>Parse, Don't Validate</em> · Minsky "Make illegal states unrepresentable" · optionally Wlaschin, <em>Domain Modeling Made Functional</em> ch. 4–6.</span></li>
+      <li><span class="d mc">THU</span><span>Read Khononov ch. 4 (integrating contexts). <strong>MC:</strong> draw the context map: TV, movies, music, podcasts, downloads, library (Plex), metadata, feeds, setup/license, Discovery. Mark the relationships.</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> apply parse-don't-validate to content loading: raw JSON → validated domain types at the edge, once.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: one word in MediaClaw that means two things in two contexts ("show"? "match"? "download"?).</span></li>
     </ul>
-    <div class="books">📖 Dive Into DP: Bridge, Proxy · GoF entries</div>
+    <div class="deliver"><strong>Deliverables:</strong> two context maps · subdomain classification</div>
   </div>
 
-  <div class="week"><span class="wk">Week 11</span>
-    <h3>Flyweight, structural review, project</h3>
-    <ul>
-      <li><strong>Mon:</strong> Flyweight — sharing intrinsic state; string interning; why React elements are cheap.</li>
-      <li><strong>Tue–Thu:</strong> Finish Project 2 milestone: renderer targets (Bridge), lazy asset proxy, full structural refactor.</li>
-      <li><strong>Fri:</strong> Self-test all 12 patterns so far; update your pattern journal.</li>
+  <div class="week" id="w11">
+    <div class="wk">Week 11</div>
+    <h3>The TMDB case study: volatility and anti-corruption</h3>
+    <p class="goal">Turn MediaClaw's most expensive lesson into a reusable instinct.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Site: <a href="/architecture#acl">§5–7</a> (the case study). Read Evans <em>DDD</em> ch. 14 (anti-corruption layer) or Khononov's ACL sections. <strong>MC:</strong> re-read <code>src/metadata/provider.ts</code> and the 2026-10-10/11 commits; write the case up in your own words.</span></li>
+      <li><span class="d th">TUE</span><span>Fowler <em>BranchByAbstraction</em>. <strong>TH:</strong> volatility check on the TTS vendor, dictionary and frequency data (watch share-alike licenses), and StoreKit. Decide: <strong>own your content ids</strong>.</span></li>
+      <li><span class="d">WED</span><span>Re-read Parnas 1972 with the case in mind · Hyrum's Law · Conway's Law · optionally Löwy <em>Righting Software</em> ch. 2–3 (volatility-based decomposition).</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> volatility check on every external dependency (Plex, Transmission, TheTVDB, TMDB, EZTV, YTS, Knaben, ThePirateBay, MusicBrainz, trackers). Rank them. Write the <strong>Plex-shaped assumptions</strong> doc: GUIDs, watch state, ratings, "Plex-as-truth" semantics.</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> content-id scheme + where vendor ids (if any) live as links.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: the March design note, written with only what you knew in March. Where would a cheap seam have gone?</span></li>
     </ul>
-    <div class="books">📖 Catch-up week for the books</div>
+    <div class="deliver"><strong>Deliverables:</strong> volatility ranking · Plex-assumptions doc · Thai id scheme</div>
   </div>
 
-  <div class="phase-label">Phase 4 — Behavioral Patterns (Weeks 12–17)</div>
-  <p>Goal: distribute responsibility and communication between objects. The biggest phase — ten patterns. Site chapter <a href="/behavioral">5</a>.</p>
-
-  <div class="week"><span class="wk">Week 12</span>
-    <h3>Strategy &amp; Template Method</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Strategy — the gateway behavioral pattern; in TS/Python it's often just a well-typed function parameter, and that's fine.</li>
-      <li><strong>Wed–Thu:</strong> Template Method — inversion of control in a base class; contrast with passing functions (Strategy) and hooks-style callbacks.</li>
-      <li><strong>Fri:</strong> Project: sorting/filtering strategies in Project 2.</li>
+  <div class="week" id="w12">
+    <div class="wk">Week 12</div>
+    <h3>Architecture styles, ADRs, fitness functions</h3>
+    <p class="goal">Design the modular monolith for MediaClaw, and write down the decisions you've already made.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read <em>Fundamentals of Software Architecture</em> 2e: architecture characteristics and modularity chapters. <strong>MC:</strong> list MediaClaw's top 5 architecture characteristics, including cost and licensing.</span></li>
+      <li><span class="d th">TUE</span><span>Read FSA: architecture styles (layered, modular monolith, event-driven, microservices). <strong>TH:</strong> content-pipeline design note (authoring → segmentation → build-time TTS → content-addressed manifest).</span></li>
+      <li><span class="d">WED</span><span>Nygard <em>Documenting Architecture Decisions</em> · Fowler <em>MonolithFirst</em> and <em>Microservice Premium</em> · Khononov ch. 11 (evolving design decisions).</span></li>
+      <li><span class="d mc">THU</span><span>Read FSA: ADRs and fitness functions. <strong>MC: design doc: carve <code>api.ts</code> into a modular monolith</strong> by context, migrated by branch by abstraction, with an import-boundary fitness function.</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> retroactive ADRs for every Thai decision so far.</span></li>
+      <li><span class="d sat">SAT</span><span><strong>MC retroactive ADRs</strong> (≥ 5): SQLite, Unix-socket transport, Plex-as-truth, the stall rule, single process, TheTVDB primary. Phase 3 retro; checklist v3.</span></li>
     </ul>
-    <div class="books">📖 Head First ch. 1 (Strategy — now re-read properly) + ch. 8 (Template Method) · Dive Into DP entries</div>
+    <div class="deliver"><strong>Deliverables:</strong> <code>api.ts</code> modular-monolith design doc · ≥ 5 MediaClaw ADRs · content-pipeline design note</div>
   </div>
 
-  <div class="week"><span class="wk">Week 13</span>
-    <h3>Observer &amp; Command</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Observer — pub/sub, event emitters, and how React state subscriptions actually work.</li>
-      <li><strong>Wed–Thu:</strong> Command — actions as objects; undo/redo; task queues; Redux actions finally have a family tree.</li>
-      <li><strong>Fri:</strong> Start <a href="/projects#project-3">Project 3 (Patternboard)</a>: event bus (Observer) + undoable operations (Command).</li>
+  <!-- ================= PHASE 4 ================= -->
+  <div class="phase-label" id="phase-4">Phase 4: Data-intensive design, all of DDIA 2e (Weeks 13–19) · <a href="/data">chapter</a></div>
+
+  <div class="week" id="w13">
+    <div class="wk">Week 13</div>
+    <h3>Trade-offs and nonfunctional requirements</h3>
+    <p class="goal">Turn "fast and reliable" into numbers.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read DDIA ch. 1 (trade-offs in data systems architecture). Site: <a href="/data#tradeoffs">§1</a>. <strong>MC:</strong> classify MediaClaw's data: systems of record vs. derived data (caches, indexes, Plex mirror).</span></li>
+      <li><span class="d th">TUE</span><span>Read DDIA ch. 2 (nonfunctional requirements). <strong>TH:</strong> NFR sheet: offline-first, audio start latency, app size budget, battery.</span></li>
+      <li><span class="d">WED</span><span>Re-read ch. 2's percentile and tail-latency sections. <strong>Experiment:</strong> compute p50/p95/p99 from MediaClaw's <code>http-log</code> perf entries.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> define 3 SLOs from existing telemetry (<code>http-log</code>, <code>event-loop-lag</code>, cycle timings). Note what's missing.</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> estimate data volumes: cards, reviews per day, audio bytes, growth over a year of use.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: tail latency amplification in a MediaClaw page that fans out to several API calls.</span></li>
     </ul>
-    <div class="books">📖 Head First ch. 2 (Observer) + ch. 6 (Command) · Dive Into DP entries</div>
+    <div class="deliver"><strong>Deliverables:</strong> SLO sheet · NFR sheet · percentile report</div>
   </div>
 
-  <div class="week"><span class="wk">Week 14</span>
-    <h3>State &amp; Iterator</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> State — state machines as objects; contrast with discriminated unions + <code>switch</code> in TS (often better!).</li>
-      <li><strong>Wed–Thu:</strong> Iterator — TS generators and <code>Symbol.iterator</code>; Python's iterator protocol; why both languages absorbed this pattern into syntax.</li>
-      <li><strong>Fri:</strong> Project 3: document/session lifecycle as a state machine.</li>
+  <div class="week" id="w14">
+    <div class="wk">Week 14</div>
+    <h3>Data models</h3>
+    <p class="goal">Relational vs. document vs. graph vs. event log, and why the review log should be append-only.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read DDIA ch. 3, first half. <strong>MC:</strong> schema review of the 56 tables: normalisation, provenance (<code>LINK_SOURCE</code> ranking), where vendor shapes leaked in.</span></li>
+      <li><span class="d th">TUE</span><span>Read DDIA ch. 3, second half. <strong>TH: data-model ADR.</strong> Review log as an append-only event log; card state derived from it (so FSRS can re-schedule from history).</span></li>
+      <li><span class="d">WED</span><span>Kreps <em>The Log: What every software engineer should know…</em> Site: <a href="/data#models">§3</a>.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> model one MediaClaw concept (a tracked show and its episodes) three ways (relational, document, event log) and write the trade-off memo.</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> implement the review log + derived card state in the domain package; property test: replaying the log reproduces the state.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: "provenance" in <code>LINK_SOURCE</code>: what DDIA would call it, and why ranking sources is elegant.</span></li>
     </ul>
-    <div class="books">📖 Head First ch. 10 (State) + ch. 9 first half (Iterator) · Dive Into DP entries</div>
+    <div class="deliver"><strong>Deliverables:</strong> three-model memo · Thai data-model ADR + replay test</div>
   </div>
 
-  <div class="week"><span class="wk">Week 15</span>
-    <h3>Chain of Responsibility &amp; Mediator</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Chain of Responsibility — middleware! Express/Koa, event bubbling, validation pipelines.</li>
-      <li><strong>Wed–Thu:</strong> Mediator — centralizing chatty object webs; a form controller; a chat room; how a Redux store mediates.</li>
-      <li><strong>Fri:</strong> Project 3: middleware pipeline for incoming operations.</li>
+  <div class="week" id="w15">
+    <div class="wk">Week 15</div>
+    <h3>Storage and retrieval</h3>
+    <p class="goal">What a database does with your write, and what synchronous SQLite does to a single-threaded daemon.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read DDIA ch. 4, first half (log-structured storage, LSM-trees). <strong>MC:</strong> read <code>event-loop-lag.ts</code> and the incident behind it; list every synchronous SQLite and file-system call on hot paths.</span></li>
+      <li><span class="d th">TUE</span><span>Read DDIA ch. 4, second half (B-trees, indexes, column storage). <strong>TH:</strong> persistence choice on evidence: SQLite (GRDB) vs. SwiftData, benchmarked on 10k cards + 100k reviews.</span></li>
+      <li><span class="d">WED</span><span><strong>✋ Build a toy log-structured KV store</strong> (append-only file + in-memory hash index + compaction), in TS or Python. Kill it mid-write and recover.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> WAL mode, indexes and <code>db:bench</code>. Find one query that an index would fix and one that's blocking the event loop.</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> persistence ADR; implement the store behind the domain's port.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: "awaiting vs. blocked", the insight in <code>event-loop-lag.ts</code>, in DDIA's terms.</span></li>
     </ul>
-    <div class="books">📖 Dive Into DP entries · GoF entries</div>
+    <div class="deliver"><strong>Deliverables:</strong> toy KV store · MediaClaw blocking-call audit · Thai persistence ADR</div>
   </div>
 
-  <div class="week"><span class="wk">Week 16</span>
-    <h3>Memento &amp; Visitor</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Memento — snapshots without breaking encapsulation; pairs with Command for undo.</li>
-      <li><strong>Wed–Thu:</strong> Visitor — the hardest GoF pattern; double dispatch; when exhaustive <code>switch</code> on a discriminated union does the same job in TS.</li>
-      <li><strong>Fri:</strong> Project 3: snapshot-based undo alongside command-based undo; compare.</li>
+  <div class="week" id="w16">
+    <div class="wk">Week 16</div>
+    <h3>Encoding and evolution</h3>
+    <p class="goal">Data outlives code. How to change shapes while old versions are still running.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read DDIA ch. 5, first half (formats). <strong>MC:</strong> migration history review: <code>migrate*.ts</code>, <code>db:replay</code>, the self-extinguishing repairs.</span></li>
+      <li><span class="d th">TUE</span><span>Read DDIA ch. 5, second half (dataflow modes, compatibility). <strong>TH:</strong> content-manifest versioning: old app + new content, new app + old cache. Write the compatibility policy.</span></li>
+      <li><span class="d">WED</span><span>Fowler <em>TolerantReader</em>. <strong>Archive case:</strong> Codogotchi <code>schema_version</code> lockstep (retros 12 and 20): what did the "accept ≤, refuse &gt;" policy cost, and what did it save?</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> design note: what MediaClaw's API contract to the web app promises across versions (stale browser tabs are old clients).</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> implement manifest version checks + a migration path for the local store.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: forward vs. backward compatibility, with one example of each from your repos.</span></li>
     </ul>
-    <div class="books">📖 Dive Into DP entries · GoF entries</div>
+    <div class="deliver"><strong>Deliverables:</strong> compatibility policy (Thai) · MediaClaw API-versioning note</div>
   </div>
 
-  <div class="week"><span class="wk">Week 17</span>
-    <h3>Behavioral review &amp; compound patterns</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Head First's compound-patterns chapter; how patterns combine (Observer+Mediator+Command = every app framework).</li>
-      <li><strong>Wed–Thu:</strong> Finish Project 3 core; full pattern inventory of the codebase — label every pattern you used, and every place you chose <em>not</em> to use one.</li>
-      <li><strong>Fri:</strong> Grand self-test: all 23 patterns, intent + pros + cons, from the <a href="/reference">reference</a> sheet.</li>
+  <div class="week" id="w17">
+    <div class="wk">Week 17</div>
+    <h3>Replication and sharding</h3>
+    <p class="goal">Copies disagree. Learn the named guarantees, then decide whether the Thai app needs a server at all.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read DDIA ch. 6 (replication). <strong>MC:</strong> Plex is a replica you don't control: map MediaClaw's Plex mirror onto DDIA's replication-lag anomalies.</span></li>
+      <li><span class="d th">TUE</span><span>Read DDIA ch. 7 (sharding). <strong>TH: sync decision.</strong> None vs. iCloud/CloudKit vs. Convex (which you know from Codogotchi). Default: no server until a real need is shown.</span></li>
+      <li><span class="d">WED</span><span><strong>✋ Leader/follower log demo</strong>: two processes, one shared log, show a stale read, then fix it with read-your-writes (log offsets). Vogels <em>Eventually Consistent</em>.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> where does MediaClaw serve possibly stale data to the dashboard, and does the UI say so?</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> sync ADR. If "later", record what event log + ids you'll already have that make it cheap.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: "Plex-as-truth" as a replication design.</span></li>
     </ul>
-    <div class="books">📖 Head First ch. 12 (Compound Patterns) + ch. 13 (Better Living with Patterns)</div>
+    <div class="deliver"><strong>Deliverables:</strong> replication demo · sync ADR · Plex-staleness map</div>
   </div>
 
-  <div class="phase-label">Phase 5 — Design in the Large: DDIA (Weeks 18–22)</div>
-  <p>Goal: zoom out from objects to systems. Site chapter <a href="/data-intensive">6</a>. DDIA is dense — the daily reading block grows, the code-along block shrinks into experiments.</p>
-
-  <div class="week"><span class="wk">Week 18</span>
-    <h3>Reliability, scalability, maintainability</h3>
-    <ul>
-      <li><strong>Mon–Wed:</strong> DDIA ch. 1–2 + site ch. 6 §1. Vocabulary: latency percentiles, fault vs. failure, load parameters.</li>
-      <li><strong>Thu–Fri:</strong> Experiment: add percentile latency metrics + fault injection to Project 3's pipeline.</li>
+  <div class="week" id="w18">
+    <div class="wk">Week 18</div>
+    <h3>Transactions and the trouble with distributed systems</h3>
+    <p class="goal">Races you already fixed, and the ones you haven't found yet.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read DDIA ch. 8 (transactions). <strong>MC: race audit</strong>, starting from <code>grab-submission-lock.ts</code>. Find other read-modify-write and check-then-act sequences.</span></li>
+      <li><span class="d th">TUE</span><span>Read DDIA ch. 9 (the trouble with distributed systems). <strong>TH:</strong> StoreKit 2 entitlements: idempotent purchase handling, restore, refunds; where's the source of truth?</span></li>
+      <li><span class="d">WED</span><span>Helland <em>Life Beyond Distributed Transactions</em> · the fallacies of distributed computing. Site: <a href="/data#transactions">§8–9</a>.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> design note: the mutex works because there's one process. What would two processes need: a <code>UNIQUE</code> constraint + <code>ON CONFLICT</code>, a lease, a fencing token?</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> implement entitlements with tests for duplicate and out-of-order transaction updates.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: write skew, with a plausible instance in MediaClaw or Codogotchi.</span></li>
     </ul>
-    <div class="books">📖 DDIA (2nd ed.) ch. 1–2</div>
+    <div class="deliver"><strong>Deliverables:</strong> race-condition audit · two-process design note · entitlements</div>
   </div>
 
-  <div class="week"><span class="wk">Week 19</span>
-    <h3>Data models &amp; query languages</h3>
-    <ul>
-      <li><strong>Mon–Wed:</strong> DDIA ch. 3 + site ch. 6 §2. Relational vs. document vs. graph; normalization; impedance mismatch.</li>
-      <li><strong>Thu–Fri:</strong> Experiment: model Project 3's data three ways (SQL schema, document JSON, graph); write the trade-off memo.</li>
+  <div class="week" id="w19">
+    <div class="wk">Week 19</div>
+    <h3>Consensus, batch, streams, and doing the right thing</h3>
+    <p class="goal">The second half of DDIA: MediaClaw is a stream processor.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read DDIA ch. 10 (consistency and consensus) as a skim: linearizability, why consensus is hard. <strong>MC:</strong> single-process daemon: which consensus problems does it sidestep, and which ones would return with two instances?</span></li>
+      <li><span class="d th">TUE</span><span>Read DDIA ch. 11 (batch processing). <strong>TH:</strong> the content build as a deterministic, cached batch job (hash of text + voice + model version).</span></li>
+      <li><span class="d">WED</span><span>Read DDIA ch. 12–13 (stream processing; a philosophy of streaming systems). Helland <em>Immutability Changes Everything</em>.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> model feeds → candidates → matches → grabs → completions as a stream. Where are the idempotent consumers? Is <code>funnel.ts</code> an outbox?</span></li>
+      <li><span class="d th">FRI</span><span>Read DDIA ch. 14 (doing the right thing). <strong>TH:</strong> privacy stance ADR: local-first, minimal telemetry, no dark patterns in the paywall.</span></li>
+      <li><span class="d sat">SAT</span><span><strong>Phase 4 retro.</strong> DDIA field-note compendium. Checklist v4.</span></li>
     </ul>
-    <div class="books">📖 DDIA ch. 3</div>
+    <div class="deliver"><strong>Deliverables:</strong> MediaClaw stream model · content build design · privacy ADR · DDIA compendium</div>
   </div>
 
-  <div class="week"><span class="wk">Week 20</span>
-    <h3>Storage engines &amp; encoding</h3>
-    <ul>
-      <li><strong>Mon–Wed:</strong> DDIA ch. 4–5 + site ch. 6 §3. LSM-trees vs. B-trees; indexes; JSON/Protobuf/Avro; schema evolution.</li>
-      <li><strong>Thu–Fri:</strong> Experiment: build a toy append-only KV store with an in-memory index in Python; add compaction if time allows (it's the most fun build of the course).</li>
+  <!-- ================= PHASE 5 ================= -->
+  <div class="phase-label" id="phase-5">Phase 5: Reliability, operations, safe change (Weeks 20–23) · <a href="/reliability">chapter</a></div>
+
+  <div class="week" id="w20">
+    <div class="wk">Week 20</div>
+    <h3>Stability patterns</h3>
+    <p class="goal">How systems fail, and the small set of patterns that stop failures spreading.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read <em>Release It!</em> 2e ch. 1–4 (stability antipatterns). <strong>MC:</strong> outbound-call audit: every call to Plex, TheTVDB, TMDB, Transmission, trackers. Timeout? Retry? Backoff? Cap?</span></li>
+      <li><span class="d th">TUE</span><span>Read <em>Release It!</em> ch. 5 (stability patterns). <strong>TH:</strong> audio download resilience: offline queue, partial downloads, retry policy.</span></li>
+      <li><span class="d">WED</span><span>AWS Builders' Library: <em>Timeouts, Retries, and Backoff with Jitter</em> · <em>Making Retries Safe with Idempotent APIs</em> · <em>Avoiding Insurmountable Queue Backlogs</em>.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> fix the top 3 gaps from the audit (design note → agent → review).</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> implement the download queue with jittered backoff and a cap.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: "retry storms" (Son of Anton's fix, MediaClaw's TheTVDB retry fix) in <em>Release It!</em>'s terms.</span></li>
     </ul>
-    <div class="books">📖 DDIA ch. 4–5</div>
+    <div class="deliver"><strong>Deliverables:</strong> outbound-call audit + fixes · resilient audio downloads</div>
   </div>
 
-  <div class="week"><span class="wk">Week 21</span>
-    <h3>Replication &amp; partitioning</h3>
-    <ul>
-      <li><strong>Mon–Wed:</strong> DDIA ch. 6–7 + site ch. 6 §4. Leader/follower, replication lag, partitioning strategies, rebalancing.</li>
-      <li><strong>Thu–Fri:</strong> Experiment: simulate leader/follower replication (two processes + a log) and demonstrate a stale read.</li>
+  <div class="week" id="w21">
+    <div class="wk">Week 21</div>
+    <h3>Queues, SLOs, observability</h3>
+    <p class="goal">Build the sensor before the mechanism.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Read Google SRE book ch. 4 (SLOs) and ch. 6 (monitoring distributed systems). <strong>MC:</strong> design the <strong>feed-liveness sensor</strong>: last good fetch, item rate, alert on silence.</span></li>
+      <li><span class="d th">TUE</span><span>Read SRE ch. 22 (cascading failures). <strong>TH:</strong> decide the 3–5 metrics that matter (lesson completion, retention, review debt) with a privacy-respecting implementation.</span></li>
+      <li><span class="d">WED</span><span>Little's Law and queueing (Marc Brooker's blog) · Bronson et al. <em>Metastable Failures in Distributed Systems</em>. Re-read <code>request-priority.ts</code> and <code>stall-aware-queue.ts</code> as queueing theory.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> ship the feed-liveness sensor.</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> implement the metrics.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: head-of-line blocking and admission control, in your two queue files.</span></li>
     </ul>
-    <div class="books">📖 DDIA ch. 6–7</div>
+    <div class="deliver"><strong>Deliverables:</strong> feed-liveness sensor shipped · Thai metrics</div>
   </div>
 
-  <div class="week"><span class="wk">Week 22</span>
-    <h3>Transactions, consistency, and the wrap-up</h3>
-    <ul>
-      <li><strong>Mon–Wed:</strong> DDIA ch. 8–9 (transactions + the trouble with distributed systems) + site ch. 6 §5. Read the rest of DDIA as a skim/reference pass.</li>
-      <li><strong>Thu–Fri:</strong> Site ch. 6 §6 — where GoF patterns reappear at scale (Observer→event streams, Command→write-ahead logs, Proxy→caches, Facade→API gateways). Write your own additions to that list.</li>
+  <div class="week" id="w22">
+    <div class="wk">Week 22</div>
+    <h3>Changing live systems safely</h3>
+    <p class="goal">Execute the first <code>api.ts</code> extraction; get the Thai app into testers' hands.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>GitHub <em>Move Fast and Fix Things</em> (Scientist). <strong>MC:</strong> execute context extraction #1 from the week-12 design doc, behind branch by abstraction.</span></li>
+      <li><span class="d th">TUE</span><span>Hodgson <em>Feature Toggles</em>. <strong>TH:</strong> TestFlight pipeline + release checklist.</span></li>
+      <li><span class="d">WED</span><span>Beck <em>Tidy First?</em> (short book). <strong>Archive case:</strong> Codogotchi phase 18 shadow-compare and cutover; retro 21 cleanup.</span></li>
+      <li><span class="d mc">THU</span><span><em>Software Engineering at Google</em> ch. 22 (large-scale changes). <strong>MC:</strong> finish extraction #1; parallel-run where behaviour must be preserved; delete the old path.</span></li>
+      <li><span class="d th">FRI</span><span><em>SWE at Google</em> ch. 9 (code review) and ch. 11 (testing overview). <strong>TH:</strong> first TestFlight build to testers.</span></li>
+      <li><span class="d sat">SAT</span><span>Field note: files touched by a feature in the extracted context, before vs. after.</span></li>
     </ul>
-    <div class="books">📖 DDIA ch. 8–9, skim 10–13</div>
+    <div class="deliver"><strong>Deliverables:</strong> first context extracted · TestFlight beta live</div>
   </div>
 
-  <div class="phase-label">Phase 6 — Capstone &amp; Consolidation (Weeks 23–26)</div>
-  <p>Goal: one system, designed by you, defended in writing. Site chapter <a href="/projects">7</a>.</p>
-
-  <div class="week"><span class="wk">Weeks 23–25</span>
-    <h3>Capstone: a real backend service</h3>
-    <ul>
-      <li>Build the <a href="/projects#capstone">capstone</a>: a small but production-shaped service (TS or Python — your call; port one module to the other language).</li>
-      <li>Week 23: design doc first — data model, API, chosen patterns with justifications, rejected alternatives.</li>
-      <li>Weeks 24–25: implement, test, refactor. Every pattern used must earn its place in a code comment linking back to the design doc.</li>
+  <div class="week" id="w23">
+    <div class="wk">Week 23</div>
+    <h3>Security and trust boundaries</h3>
+    <p class="goal">Threat-model both products.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span>Shostack's four-question framework · STRIDE. <strong>MC:</strong> re-run <code>notes/security-review-2026-11-20.md</code> through STRIDE: what did it catch, what's missing?</span></li>
+      <li><span class="d th">TUE</span><span>OWASP Top 10 skim. <strong>TH:</strong> privacy labels, receipt validation, abuse cases.</span></li>
+      <li><span class="d">WED</span><span><em>Release It!</em> ch. on security (Part II). Trust boundaries in a diagram of each product.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> fix the top finding.</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> beta feedback triage: product fixes vs. design changes.</span></li>
+      <li><span class="d sat">SAT</span><span><strong>Phase 5 retro.</strong> Checklist v5 (final).</span></li>
     </ul>
-    <div class="books">📖 Start one further-reading book from the <a href="/reference#further-reading">shelf</a> (recommended: <em>A Philosophy of Software Design</em>)</div>
+    <div class="deliver"><strong>Deliverables:</strong> two threat models · top finding fixed</div>
   </div>
 
-  <div class="week"><span class="wk">Week 26</span>
+  <!-- ================= PHASE 6 ================= -->
+  <div class="phase-label" id="phase-6">Phase 6: Capstone and consolidation (Weeks 24–26) · <a href="/tracks#capstone">chapter</a></div>
+
+  <div class="week" id="w24">
+    <div class="wk">Week 24</div>
+    <h3>Two designs, defended</h3>
+    <p class="goal">Write the designs first, then build.</p>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span><strong>MC: next-domain design doc</strong>, written before the feature: Jellyfin/Emby support <em>or</em> the remote feed registry. Use the ledger, pay-now/defer and the volatility check explicitly.</span></li>
+      <li><span class="d th">TUE</span><span><strong>TH: v1 design review doc</strong>: the system as built, defended against every phase's readings, including what you chose <em>not</em> to build.</span></li>
+      <li><span class="d">WED</span><span>Re-read your rejected-proposals log end to end. Extract your 10 most frequent reasons; they're your personal checklist.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> finish the design doc; ADRs for its decisions.</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> finish the review; App Store submission prep.</span></li>
+      <li><span class="d sat">SAT</span><span>Swap: read each doc as a skeptical reviewer would. Fix the weakest section of each.</span></li>
+    </ul>
+    <div class="deliver"><strong>Deliverables:</strong> two design docs</div>
+  </div>
+
+  <div class="week" id="w25">
+    <div class="wk">Week 25</div>
+    <h3>Ship</h3>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span><strong>MC:</strong> implement the week-24 milestone (agent), you review.</span></li>
+      <li><span class="d th">TUE</span><span><strong>TH:</strong> pricing ADR (one-time vs. lifetime vs. low annual), with evidence from the beta and the Ling teardown.</span></li>
+      <li><span class="d">WED</span><span>Buffer for either track.</span></li>
+      <li><span class="d mc">THU</span><span><strong>MC:</strong> land the milestone; count files touched.</span></li>
+      <li><span class="d th">FRI</span><span><strong>TH:</strong> submit to the App Store (or ship a public TestFlight).</span></li>
+      <li><span class="d sat">SAT</span><span>Field notes for the week.</span></li>
+    </ul>
+    <div class="deliver"><strong>Deliverables:</strong> MediaClaw milestone landed · Thai app shipped</div>
+  </div>
+
+  <div class="week" id="w26">
+    <div class="wk">Week 26</div>
     <h3>Consolidation</h3>
-    <ul>
-      <li><strong>Mon–Tue:</strong> Re-read your Week-4 "pattern-free" project. Refactor one module of it with six months of hindsight — or, just as valuable, conclude it didn't need patterns and write down why.</li>
-      <li><strong>Wed:</strong> Final pass through the <a href="/reference">reference</a>; fill every gap in your pattern journal.</li>
-      <li><strong>Thu:</strong> Write the essay: "What I'd tell a React dev about software design" — 1,500 words, publishable.</li>
-      <li><strong>Fri:</strong> Done. Plan what's next from the further-reading shelf.</li>
+    <ul class="days">
+      <li><span class="d mc">MON</span><span><strong>MC: re-run the abstraction ledger</strong> and diff it against the week-3 baseline. Explain every change of tag.</span></li>
+      <li><span class="d th">TUE</span><span><strong>TH:</strong> product retro: Ling teardown vs. what you built.</span></li>
+      <li><span class="d">WED</span><span>Re-run the week-1 change-amplification count on the commits since week 22. Compare.</span></li>
+      <li><span class="d mc">THU</span><span>Write the essay: <em>"What I'd tell a bootcamp developer about design in the agent era"</em> (~1,500 words).</span></li>
+      <li><span class="d th">FRI</span><span>Publish it. Plan the next six months (suggested: <em>Software Architecture: The Hard Parts</em>, <em>Building Evolutionary Architectures</em>, <em>Working Effectively with Legacy Code</em>).</span></li>
+      <li><span class="d sat">SAT</span><span>Done.</span></li>
     </ul>
-    <div class="books">📖 Your choice</div>
+    <div class="deliver"><strong>Deliverables:</strong> ledger diff · essay · next-six-months plan</div>
   </div>
 
   <div class="page-nav">
     <a href="/"><span class="dir">Previous</span><br><span class="label">← Home</span></a>
-    <a href="/foundations"><span class="dir">Next</span><br><span class="label">Ch. 1 — Foundations →</span></a>
+    <a href="/toolkit"><span class="dir">Next</span><br><span class="label">The Toolkit →</span></a>
   </div>
 </main>
 
 <footer class="site">
-  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+  Design Patterns for Dummies · v2 · <a href="/reference">reference</a> · <a href="/archive/v1/">v1 archive</a>
 </footer>
 </body>
 </html>

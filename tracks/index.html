@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 6 — The Tracks &amp; Capstone — Design Patterns for Dummies</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/toolkit">Toolkit</a>
+      <a href="/complexity">1 · Complexity</a>
+      <a href="/objects">2 · Objects</a>
+      <a href="/architecture">3 · Architecture</a>
+      <a href="/data">4 · Data</a>
+      <a href="/reliability">5 · Reliability</a>
+      <a href="/tracks" class="active">6 · Tracks</a>
+      <a href="/patterns">Patterns</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Runs all 26 weeks · capstone in weeks 24–26</div>
+  <h1>The Tracks &amp; Capstone</h1>
+  <p class="lede">Reading gives you names; the tracks give you the experience the names attach to. MediaClaw is the brownfield track: real roadmap work, about two days a week. The Thai app is the greenfield track: a product you'll ship, two days a week. Codogotchi and Son of Anton are the archive: finished decisions to study, one Wednesday at a time.</p>
+
+  <div class="toc">
+    <div class="title">On this page</div>
+    <ol>
+      <li><a href="#mediaclaw">MediaClaw (brownfield)</a></li>
+      <li><a href="#thai">The Thai app (greenfield)</a>: <a href="#ling">Ling</a> · <a href="#product">stance</a> · <a href="#tts">TTS</a> · <a href="#thai-domain">domain</a> · <a href="#thai-milestones">milestones</a></li>
+      <li><a href="#archive">The archive: Codogotchi and Son of Anton</a></li>
+      <li><a href="#capstone">Capstone (weeks 24–26)</a></li>
+    </ol>
+  </div>
+
+  <div class="callout plain">
+    <div class="title">How every lab runs</div>
+    <p>You write a short <a href="/toolkit#design-note">design note</a> (the problem, two options, the choice, what you're deliberately not building). An agent implements it through Son of Anton's TDD gates. You review the diff against the week's <a href="/toolkit#agent-checklist">checklist</a> and tag new abstractions in the <a href="/toolkit#ledger">ledger</a>. Anything you reject goes in the <a href="/toolkit#rejections">rejected-proposals log</a>. The exceptions are the ✋ mechanisms, which you write yourself.</p>
+  </div>
+
+  <!-- ===================== MEDIACLAW ===================== -->
+  <h2 id="mediaclaw">1. MediaClaw (brownfield)</h2>
+  <p>MediaClaw grew through use: an RSS ingester with dedupe and regex matching became a media system with TV, movies, music, podcasts, a discovery UI, Plex integration, two metadata providers and a license system. That's the normal way successful software grows (Gall's Law), and it's why MediaClaw is the best teacher in the course: nearly every concept has already happened to it.</p>
+  <p>Ground rules for this track:</p>
+  <ul>
+    <li><strong>Labs are roadmap work, not invented exercises.</strong> Each one leaves MediaClaw better or leaves a decision recorded.</li>
+    <li><strong>Some complexity is deliberate.</strong> The provider/link-source tables, the "a Jellyfin server is a row" schema, and the pluggable feed and torrent sources are <span class="tag option">option</span> entries backed by a stated roadmap (Emby/Jellyfin, more feeds, more torrent sources, a possible remote feed registry). The ledger's job is to make that explicit and keep each option's carrying cost visible, not to remove them.</li>
+    <li><strong>Measure before and after.</strong> Files touched per feature is the headline metric for every structural change.</li>
+  </ul>
+  <h3>Milestones</h3>
+  <table>
+    <tr><th>Weeks</th><th>Milestone</th><th>Chapter</th><th>Outcome</th></tr>
+    <tr><td>1, 3</td><td>Change-amplification baseline; git archaeology</td><td><a href="/complexity#archaeology">Complexity</a></td><td>Where change is expensive today, with numbers</td></tr>
+    <tr><td>3</td><td>Abstraction ledger baseline</td><td><a href="/toolkit#ledger">Toolkit</a></td><td>Every extension point tagged earned / option / speculative / overdue</td></tr>
+    <tr><td>4–7</td><td><code>createApiFetch</code> responsibility map; class-role inventory</td><td><a href="/objects#srp">Objects</a></td><td>The case for splitting <code>api.ts</code>, in POODR's terms</td></tr>
+    <tr><td>10</td><td>Context map</td><td><a href="/architecture#contexts">Architecture</a></td><td>Every route assigned to a context</td></tr>
+    <tr><td>11</td><td>Volatility ranking + <strong>Plex-shaped assumptions doc</strong></td><td><a href="/architecture#volatility">Architecture</a></td><td>Everything that would break with Jellyfin/Emby, listed before you build it</td></tr>
+    <tr><td>12</td><td><code>api.ts</code> modular-monolith design doc; ≥ 5 retroactive ADRs</td><td><a href="/architecture#lab">Architecture</a></td><td>The plan; the decisions you'd already made, written down</td></tr>
+    <tr><td>13</td><td>SLO sheet</td><td><a href="/data#slo">Data</a></td><td>"Fast and reliable" as numbers</td></tr>
+    <tr><td>15</td><td>Blocking-call audit</td><td><a href="/data#trouble">Data</a></td><td>Synchronous work on hot paths found and ranked</td></tr>
+    <tr><td>18</td><td>Race-condition audit, starting from <code>grab-submission-lock.ts</code></td><td><a href="/data#check-then-act">Data</a></td><td>Every check-then-act found; the single-process assumption documented</td></tr>
+    <tr><td>19</td><td>MediaClaw as a stream; outbox decision</td><td><a href="/data#outbox">Data</a></td><td>ADR on post-download side effects</td></tr>
+    <tr><td>20</td><td>Outbound-call audit + top-3 fixes</td><td><a href="/reliability#retries">Reliability</a></td><td>Timeouts and retry policy on every integration point</td></tr>
+    <tr><td>21</td><td><strong>Feed-liveness sensor</strong> shipped</td><td><a href="/reliability#observability">Reliability</a></td><td>You'll know when the feed registry is needed</td></tr>
+    <tr><td>22</td><td>First context extracted from <code>api.ts</code></td><td><a href="/reliability#tidy">Reliability</a></td><td>A module boundary enforced by a fitness function</td></tr>
+    <tr><td>24–25</td><td>Next-domain design doc + milestone (Jellyfin/Emby or feed registry)</td><td><a href="#capstone">Capstone</a></td><td>A feature designed before it's built, then built</td></tr>
+  </table>
+  <div class="callout repo">
+    <div class="title">The Jellyfin question, done right</div>
+    <p>The schema already treats a library server as a row. The week-11 Plex-assumptions doc asks the harder question: where does <em>code</em> assume Plex? Plex GUIDs as identity hints, Plex's scan semantics, its watch-state model, its URL shapes. Each assumption is either behind the library port already, or a line item for the week-24 design doc. That's "YAGNI about code, not data" applied in advance: the data is ready, and the code seam waits for the second implementation, with a map of where it'll go.</p>
+  </div>
+
+  <!-- ===================== THAI ===================== -->
+  <h2 id="thai">2. The Thai app (greenfield)</h2>
+  <p>An iOS app for learning Thai: lessons, real spaced repetition, natural audio, fairly priced. It's your own learning tool first and a product second, and the greenfield half of the course: here you make the decisions MediaClaw had to retrofit, and make them on purpose.</p>
+
+  <h3 id="ling">2.1 Ling week: study and teardown</h3>
+  <p>Ling (ลิง, "monkey") advertises 200+ lessons in about 50 units with native-speaker audio and offline downloads. You'll use its free trial for an intensive vocabulary push <em>and</em> a product teardown.</p>
+  <div class="callout warn">
+    <div class="title">Before you start the trial</div>
+    <p>Trial terms reportedly vary by plan, and at least one App Store reviewer reported being charged immediately. <strong>Read the paywall's terms on screen before confirming</strong>, note the date the trial ends, and set a reminder for a day before. Ling's lessons and audio are copyrighted: use them to learn and to inform your product brief, never copy content or audio into your app.</p>
+  </div>
+  <p>The teardown template (fill it as you study, not afterwards):</p>
+  <div class="template">LING TEARDOWN — day N
+Structure      units / lessons / what a lesson contains / how long one takes
+Exercises      types seen today; which ones taught you something vs. filler
+Script & tone  when Thai script appears; how tones are taught (rules? colour? audio only?)
+Review         is there real spaced repetition, or a fixed review order? evidence:
+Audio          quality; speed control; native or TTS?; tone clarity on minimal pairs
+Paywall        where it appears; price points; what's locked
+Annoyances     (running list; top 3 by end of week become your product's opening)
+Steal-worthy   ideas (not content) worth doing better</div>
+
+  <h3 id="product">2.2 Product stance</h3>
+  <ul>
+    <li><strong>Fair pricing.</strong> One-time purchase, a low lifetime price or a low annual price instead of a subscription treadmill. Decided in week 25 with beta evidence, recorded as an ADR.</li>
+    <li><strong>Local-first.</strong> Works offline; no account needed for v1; the review log never has to leave the device (<a href="/data#ethics">Data §14</a>).</li>
+    <li><strong>Real spaced repetition.</strong> FSRS, an open-source scheduler. MIT-licensed Swift ports exist (e.g. <code>open-spaced-repetition/swift-fsrs</code>); check each one's LICENSE and maintenance before depending on it. Depend vs. implement from the spec is a week-8 decision with an ADR.</li>
+    <li><strong>No dark patterns.</strong> No streak guilt, no manufactured urgency, no hidden paywall mid-lesson.</li>
+    <li><strong>Non-goals for v1</strong> (write your own in week 2): social features, leaderboards, a server, Android, other languages.</li>
+  </ul>
+
+  <h3 id="tts">2.3 Text-to-speech: architecture first, vendor second</h3>
+  <p><strong>The design decision that matters most: generate audio at build time, not at runtime.</strong> Course content is finite and authored, so synthesise it once in the content pipeline and ship (or download and cache) static files named by a hash of <code>(text, voice, model version, settings)</code>. Then "free" mostly comes down to arithmetic: 2,000 words plus 4,000 example sentences is roughly 150k characters, which can fit inside a free monthly tier, generated once. Runtime TTS is only needed for text the user types; use on-device <code>AVSpeechSynthesizer</code> (th-TH) there: offline, free, no key to leak.</p>
+  <table>
+    <tr><th>Option</th><th>Thai quality</th><th>Cost</th><th>Commercial use</th><th>Role</th></tr>
+    <tr><td>Apple <code>AVSpeechSynthesizer</code> (th-TH)</td><td>Usable, not natural</td><td>Free, on-device</td><td>Yes</td><td>Runtime fallback</td></tr>
+    <tr><td>Azure Neural TTS (e.g. <code>th-TH-PremwadeeNeural</code>)</td><td>Natural neural</td><td>Free tier listed as 0.5M neural chars/month <em>(verify)</em></td><td>Yes, under Azure terms</td><td>Build-time candidate</td></tr>
+    <tr><td>Google Cloud Chirp 3 HD (th-TH)</td><td>High</td><td>Free-tier figure unconfirmed <em>(verify)</em></td><td>Yes, under GCP terms</td><td>Build-time candidate</td></tr>
+    <tr><td>ElevenLabs (multilingual models)</td><td>Very natural</td><td>Free plan ≈ 10k chars/month; paid above</td><td><strong>Check the free plan's commercial terms</strong></td><td>Premium "hero" audio, if justified</td></tr>
+    <tr><td>Open models (MMS-TTS Thai, F5-TTS Thai forks, etc.)</td><td>Varies</td><td>Free</td><td><strong>No</strong>: weights typically CC-BY-NC</td><td>Experiments only</td></tr>
+    <tr><td>Native-speaker recording session</td><td>Best</td><td>One-off fee</td><td>Yes, with a contract</td><td>Core vocabulary, if TTS mis-tones</td></tr>
+  </table>
+  <div class="callout warn">
+    <div class="title">The Thai-specific risk: wrong tones teach wrong words</div>
+    <p>A TTS voice that sounds natural can still produce the wrong tone on an isolated word, and in Thai that's a different word. The week-3 bake-off scores <strong>tone accuracy</strong> separately from naturalness, on 30 phrases that include minimal pairs (ไม้ high · ไหม rising · ใหม่ low · ไม่ falling) and isolated words, which are harder than sentences. Use your tone engine's output as the expected answer. Plan a native-speaker QA pass on core vocabulary before shipping, whatever the bake-off says.</p>
+  </div>
+  <div class="code-label swift">Swift: the audio port (runtime side)</div>
+<pre><code class="language-swift">protocol Pronouncer {
+    func play(_ text: ThaiText) async throws
+}
+
+/// Prefers bundled/cached build-time audio; falls back to on-device synthesis.
+struct AudioPronouncer: Pronouncer {
+    let manifest: AudioManifest              // text hash → file, built by the content pipeline
+    let player: AudioFilePlayer
+    let fallback: SystemSpeech               // AVSpeechSynthesizer, voice "th-TH"
+
+    func play(_ text: ThaiText) async throws {
+        if let file = manifest.file(for: text) { try await player.play(file) }
+        else { try await fallback.speak(text) }  // user-typed text, or content not yet built
+    }
+}</code></pre>
+  <p>Note what this buys: the vendor appears nowhere in the app. Switching from Azure to Google, or replacing a mis-toned word with a human recording, is a content-pipeline change that produces new files with new hashes. That's the TMDB lesson applied on day one: <a href="/architecture#acl">the vendor stays at the edge</a>.</p>
+
+  <h3 id="thai-domain">2.4 The Thai domain</h3>
+  <table>
+    <tr><th>Concern</th><th>Design</th><th>Where taught</th></tr>
+    <tr><td>Tones</td><td>✋ A pure function from consonant class × tone mark × live/dead syllable × vowel length → tone, with property tests over every combination</td><td><a href="/objects#tone-engine">Objects §11</a></td></tr>
+    <tr><td>Scheduling</td><td>FSRS over an <strong>append-only review log</strong>; card state derived and rebuildable</td><td><a href="/data#review-log">Data §3</a></td></tr>
+    <tr><td>Lesson flow</td><td>A state machine in the domain; views render state and send events</td><td><a href="/objects#composition">Objects</a></td></tr>
+    <tr><td>Word segmentation</td><td>Thai is written without spaces between words. ICU word breaking on iOS (e.g. via <code>NLTokenizer</code> / <code>CFStringTokenizer</code>); PyThaiNLP in the content pipeline. Segment at build time and store the result, so the app never guesses</td><td><a href="/data#batch">Data §11</a></td></tr>
+    <tr><td>Romanisation</td><td>Pick one scheme (Paiboon+ shows tones and vowel length; RTGS is official but drops both) and record why in an ADR. It's a learner-facing contract: changing it later changes every screen</td><td><a href="/toolkit#adr">Toolkit</a></td></tr>
+    <tr><td>Identity</td><td>Own your content ids (stable, generated once); vendor/dictionary ids only as links. Watch share-alike licences on frequency lists and dictionaries</td><td><a href="/architecture#acl">Architecture §5</a></td></tr>
+    <tr><td>Entitlements</td><td>StoreKit 2 signed transactions → an entitlement derived in the domain; idempotent under replays, restores and refunds</td><td><a href="/data#idempotency">Data §9</a></td></tr>
+  </table>
+
+  <h3 id="thai-milestones">2.5 Milestones</h3>
+  <table>
+    <tr><th>Weeks</th><th>Milestone</th></tr>
+    <tr><td>1–2</td><td>Ling teardown; product brief (audience, core loop, non-goals, fair-pricing hypothesis)</td></tr>
+    <tr><td>3</td><td>Throwaway SwiftUI spike; TTS bake-off with tone-accuracy scores</td></tr>
+    <tr><td>4–5</td><td>CRC cards → pure Swift domain package; message-shaped public interface</td></tr>
+    <tr><td>6</td><td>✋ Tone engine with property tests</td></tr>
+    <tr><td>7–8</td><td>Lesson state machine; test-strategy ADR; FSRS wired with a simulated-month test</td></tr>
+    <tr><td>9–12</td><td>Architecture skeleton + purity test; context map; parse-don't-validate content loading; content-id scheme; content-pipeline design note; retroactive ADRs</td></tr>
+    <tr><td>13–19</td><td>NFR sheet; review log + replay property test; persistence ADR on benchmark evidence; content versioning; sync ADR (default: no server); StoreKit entitlements; privacy ADR</td></tr>
+    <tr><td>20–23</td><td>Resilient audio downloads; privacy-respecting metrics; TestFlight beta; threat model; beta triage</td></tr>
+    <tr><td>24–26</td><td>v1 design review doc; pricing ADR; App Store submission (or public TestFlight); product retro vs. the Ling teardown</td></tr>
+  </table>
+
+  <!-- ===================== ARCHIVE ===================== -->
+  <h2 id="archive">3. The archive: Codogotchi and Son of Anton</h2>
+  <p>Finished or mostly finished projects are perfect case studies: the decisions are made, the consequences are visible, and you wrote retros at the time. On archive Wednesdays you read a plan and its retro, name the concepts, and answer: <em>would I decide the same way now?</em></p>
+  <table>
+    <tr><th>Week</th><th>Case</th><th>Concepts</th><th>Question to answer</th></tr>
+    <tr><td>3</td><td>Codogotchi option surface: modes × session pets × cap × TTL × grandfather × last-active; retros 15–17</td><td>Combinatorial state space; options as carrying cost</td><td>How many reachable states? Which options did users actually use?</td></tr>
+    <tr><td>5</td><td>Son of Anton's <code>PlatformAdapters</code> passed through a context</td><td>Dependency injection without a framework; composition root</td><td>What would a DI container have added? (Probably nothing.)</td></tr>
+    <tr><td>7</td><td>Codogotchi phase 18: derive / diff / apply</td><td>Functional core, imperative shell; reconciliation loop</td><td>Why did this refactor work where earlier ones didn't?</td></tr>
+    <tr><td>8</td><td>Son of Anton's ~19k lines of tests: sample 15</td><td>Metz's testing grid; over-specified tests; test as design feedback</td><td>Which tests would survive a refactor? Which test implementation?</td></tr>
+    <tr><td>9</td><td><code>PoolDerivePurityGateTests</code></td><td>Fitness function; dependency rule</td><td>What else deserves a purity gate?</td></tr>
+    <tr><td>16</td><td>Codogotchi <code>schema_version</code> lockstep (retros 12 and 20)</td><td>Schema evolution; published language; Hyrum's Law</td><td>What did "accept ≤, refuse &gt;" cost, and what did it save?</td></tr>
+    <tr><td>20</td><td>Son of Anton's retry-storm fix</td><td>Retries, backoff, jitter; stability patterns</td><td>Which AWS rule was broken?</td></tr>
+    <tr><td>22</td><td>Codogotchi phase 18 shadow-compare and cutover; retro 21 cleanup</td><td>Parallel run; deleting the old path</td><td>How long did shadow mode run, and what did it catch?</td></tr>
+  </table>
+  <div class="callout agent">
+    <div class="title">Son of Anton is also your instrument</div>
+    <p>Son of Anton enforces TDD gates on agents. Over the course, its gates are where your checklist gets applied: each phase adds checklist items (see <a href="/toolkit#gates">gates</a>). By week 23 the checklist is long enough that some of it should become automated gate checks (fitness functions for agents). Deciding which ones is part of the capstone.</p>
+  </div>
+
+  <!-- ===================== CAPSTONE ===================== -->
+  <h2 id="capstone">4. Capstone (weeks 24–26)</h2>
+  <p>The capstone tests one thing: <strong>can you design before building, and defend the design?</strong></p>
+  <h3>Week 24: two designs, defended</h3>
+  <ul>
+    <li><strong>MediaClaw next-domain design doc</strong>: Jellyfin/Emby support <em>or</em> the remote feed registry (whichever the feed-liveness sensor and your roadmap favour). Required sections: context and forces; the ledger entries it touches; pay-now vs. defer decisions; the volatility check on every new dependency; two designs considered (Ousterhout's "design it twice"); what you're deliberately not building; the fitness functions that will protect it; ADRs.</li>
+    <li><strong>Thai app v1 design review</strong>: the system as built, defended against every phase's readings, including what you chose not to build and why.</li>
+    <li>Re-read your rejected-proposals log end to end; extract your ten most frequent reasons. Those are <em>your</em> checklist, distilled from experience rather than from books.</li>
+  </ul>
+  <h3>Week 25: ship</h3>
+  <ul>
+    <li>MediaClaw: an agent implements the week-24 milestone; you review; count files touched.</li>
+    <li>Thai app: pricing ADR with beta evidence; App Store submission (or public TestFlight).</li>
+  </ul>
+  <h3>Week 26: consolidation</h3>
+  <ul>
+    <li>Diff the abstraction ledger against the week-3 baseline; explain every change of tag.</li>
+    <li>Re-run the week-1 change-amplification count on commits since week 22.</li>
+    <li>Write and publish the essay: <em>"What I'd tell a bootcamp developer about design in the agent era"</em> (~1,500 words).</li>
+    <li>Plan the next six months (suggested: <em>Software Architecture: The Hard Parts</em>, <em>Building Evolutionary Architectures</em>, <em>Working Effectively with Legacy Code</em>).</li>
+  </ul>
+  <div class="callout read">
+    <div class="title">What "done" looks like</div>
+    <p>You can look at an agent's proposal and say, in shared vocabulary, what it costs, what it buys, and whether that's worth it now. You can say when complexity is premature and when it's overdue, and point at the evidence. You've shipped one product designed from scratch and restructured one that grew by use. And you have the paper trail (ledger, ADRs, field notes, rejections) to prove all of it to yourself.</p>
+  </div>
+
+  <div class="page-nav">
+    <a href="/reliability"><span class="dir">Previous</span><br><span class="label">← Phase 5 — Reliability</span></a>
+    <a href="/patterns"><span class="dir">Next</span><br><span class="label">Pattern Recognition →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · v2 · <a href="/reference">reference</a> · <a href="/archive/v1/">v1 archive</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

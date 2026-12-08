@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pattern Recognition — Design Patterns for Dummies</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/toolkit">Toolkit</a>
+      <a href="/complexity">1 · Complexity</a>
+      <a href="/objects">2 · Objects</a>
+      <a href="/architecture">3 · Architecture</a>
+      <a href="/data">4 · Data</a>
+      <a href="/reliability">5 · Reliability</a>
+      <a href="/tracks">6 · Tracks</a>
+      <a href="/patterns" class="active">Patterns</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wide">
+  <div class="kicker">Catalog · used from week 6 onward</div>
+  <h1>Pattern Recognition</h1>
+  <p class="lede">Every Gang of Four pattern and the architecture-level patterns that matter, as recognition cards. You're not here to memorise UML. For each pattern, learn to spot <strong>the force</strong> that justifies it, what it looks like in modern TypeScript and Swift (often much smaller than the class diagram), what it becomes at scale, and the tell-tale sign that an agent has used it without the force.</p>
+
+  <div class="toc">
+    <div class="title">On this page</div>
+    <ol>
+      <li><a href="#how">How to use these cards</a></li>
+      <li><a href="#creational">Creational (5)</a></li>
+      <li><a href="#structural">Structural (7)</a></li>
+      <li><a href="#behavioral">Behavioral (11)</a></li>
+      <li><a href="#architecture">Architecture &amp; integration patterns</a></li>
+      <li><a href="#data-patterns">Data &amp; distributed patterns</a></li>
+      <li><a href="#confusables">Commonly confused pairs</a></li>
+      <li><a href="#drill">The recognition drill</a></li>
+    </ol>
+  </div>
+
+  <h2 id="how">1. How to use these cards</h2>
+  <p>Each pattern answers four questions:</p>
+  <ul>
+    <li><strong>Force</strong>: the pain that makes it worth having. If you can't point to the force in the code in front of you, the pattern is <span class="tag speculative">speculative</span>.</li>
+    <li><strong>Modern form</strong>: how small it is in TS/Swift, where functions are values, enums carry data, and protocols/interfaces are structural.</li>
+    <li><strong>At scale</strong>: the same idea in distributed systems or infrastructure (see <a href="/data#at-scale">Data §15</a>).</li>
+    <li><strong>Over-use smell</strong>: what it looks like when an agent applies it without the force.</li>
+  </ul>
+  <p>Frequency tags: <span class="tag earned">daily</span> you'll see it constantly, <span class="tag option">sometimes</span> worth recognising, <span class="tag speculative">rare</span> mostly a language feature or legacy now. Full walkthroughs with code are in the archived v1 chapters: <a href="/archive/v1/creational/">creational</a>, <a href="/archive/v1/structural/">structural</a>, <a href="/archive/v1/behavioral/">behavioral</a>.</p>
+
+  <!-- ============ CREATIONAL ============ -->
+  <h2 id="creational">2. Creational</h2>
+  <p>About controlling <em>how objects get made</em>, so callers don't depend on concrete classes or construction details.</p>
+  <table>
+    <tr><th>Pattern</th><th>Force</th><th>Modern form</th><th>At scale</th><th>Over-use smell</th></tr>
+    <tr id="factory-method"><td><strong>Factory Method</strong> <span class="tag option">sometimes</span></td><td>A caller needs an object but shouldn't know which concrete type; the choice depends on input or config</td><td>A function returning an interface: <code>makeFeedSource(cfg): FeedSource</code>. Swift: a static func on the protocol's extension</td><td>Service discovery; a plugin loader choosing an implementation</td><td>A factory with one product; <code>createX()</code> that just calls <code>new X()</code></td></tr>
+    <tr id="abstract-factory"><td><strong>Abstract Factory</strong> <span class="tag speculative">rare</span></td><td>Families of related objects must be created together consistently (all-Plex or all-Jellyfin adapters)</td><td>A record of factory functions: <code>{ library, scanner, watchState }</code> chosen once at the composition root</td><td>Per-environment infrastructure (one cloud's storage + queue + auth)</td><td>Interfaces for families that have exactly one family</td></tr>
+    <tr id="builder"><td><strong>Builder</strong> <span class="tag option">sometimes</span></td><td>Many optional parameters; step-by-step construction; validation before the object exists</td><td>An options object with defaults; or a fluent query builder. Swift: result builders, default args</td><td>Request builders in SDKs; infrastructure-as-code</td><td>A builder for an object with three required fields</td></tr>
+    <tr id="prototype"><td><strong>Prototype</strong> <span class="tag speculative">rare</span></td><td>New objects should copy a configured template</td><td><code>structuredClone</code>, spread <code>{...base, x}</code>; Swift value types copy for free</td><td>VM/container images; copy-on-write snapshots</td><td>A <code>clone()</code> hierarchy in a language with value types</td></tr>
+    <tr id="singleton"><td><strong>Singleton</strong> <span class="tag earned">daily</span> (as a hazard)</td><td>Exactly one instance must exist (a connection pool, a logger)</td><td>A module-level instance created at the composition root and <em>passed in</em></td><td>A single leader; a global lock service</td><td>Hidden global state; tests that interfere with each other; <code>getInstance()</code> called from deep inside logic</td></tr>
+  </table>
+
+  <!-- ============ STRUCTURAL ============ -->
+  <h2 id="structural">3. Structural</h2>
+  <p>About <em>how pieces fit together</em>: wrapping, adapting, and presenting things through a different interface.</p>
+  <table>
+    <tr><th>Pattern</th><th>Force</th><th>Modern form</th><th>At scale</th><th>Over-use smell</th></tr>
+    <tr id="adapter"><td><strong>Adapter</strong> <span class="tag earned">daily</span></td><td>A third party's interface doesn't match the one your code wants</td><td>A class or object of functions implementing your port by calling the vendor. MediaClaw's TheTVDB/TMDB providers</td><td>API gateways translating protocols; the <a href="/architecture#acl">anti-corruption layer</a> (adapter + model translation)</td><td>An adapter between two of your own modules that could just agree on an interface</td></tr>
+    <tr id="bridge"><td><strong>Bridge</strong> <span class="tag speculative">rare</span></td><td>Two dimensions vary independently (shape × renderer) and subclassing would multiply classes</td><td>Composition: an object holding a strategy for the second dimension</td><td>Drivers (JDBC/ODBC): one API, many back ends</td><td>Splitting a hierarchy that only varies in one dimension</td></tr>
+    <tr id="composite"><td><strong>Composite</strong> <span class="tag option">sometimes</span></td><td>Treat a tree of things and a single thing the same way</td><td>A recursive type: <code>type Node = Leaf | { children: Node[] }</code>; Swift <code>indirect enum</code>. React components are composites</td><td>File systems; DOM; org charts; nested config</td><td>A tree structure for data that's always flat</td></tr>
+    <tr id="decorator"><td><strong>Decorator</strong> <span class="tag earned">daily</span></td><td>Add behaviour (caching, logging, retry, timing) around an object without changing it</td><td>Higher-order function <code>withRetry(fetchShow)</code>; middleware; a class implementing the same interface and delegating</td><td>Sidecars and service meshes (retry, TLS, metrics around a service)</td><td>Five nested decorators where one function with three lines would do</td></tr>
+    <tr id="facade"><td><strong>Facade</strong> <span class="tag earned">daily</span></td><td>A subsystem is complicated; most callers need a simple slice of it</td><td>A module's <code>index.ts</code> exporting three functions. A <em>deep module</em> (Ousterhout) is a good facade</td><td>A backend-for-frontend; a public API over many services</td><td>A facade that mirrors every method of what it wraps (a shallow pass-through)</td></tr>
+    <tr id="flyweight"><td><strong>Flyweight</strong> <span class="tag speculative">rare</span></td><td>Huge numbers of similar objects; share the common state</td><td>Interned strings; shared immutable values; an id + lookup table</td><td>Content-addressed storage; CDN-cached assets; deduplicated blobs</td><td>Premature memory optimisation without a measurement</td></tr>
+    <tr id="proxy"><td><strong>Proxy</strong> <span class="tag option">sometimes</span></td><td>Control access to an object: lazy loading, access control, remote calls, caching</td><td>A wrapper with the same interface; JS <code>Proxy</code>; Swift lazy properties</td><td>Reverse proxies, CDNs, caching layers, RPC stubs</td><td>A proxy that adds nothing but indirection</td></tr>
+  </table>
+
+  <!-- ============ BEHAVIORAL ============ -->
+  <h2 id="behavioral">4. Behavioral</h2>
+  <p>About <em>how responsibilities and communication are distributed</em> among objects.</p>
+  <table>
+    <tr><th>Pattern</th><th>Force</th><th>Modern form</th><th>At scale</th><th>Over-use smell</th></tr>
+    <tr id="strategy"><td><strong>Strategy</strong> <span class="tag earned">daily</span></td><td>An algorithm varies (scoring, matching, pricing) and callers shouldn't care which</td><td>A function parameter or a protocol with one method. MediaClaw's per-source matching rules; FSRS vs. a simpler scheduler</td><td>Pluggable policies (rate limiting, routing, placement)</td><td><strong>A Strategy with one strategy</strong>: the most common agent over-engineering</td></tr>
+    <tr id="observer"><td><strong>Observer</strong> <span class="tag earned">daily</span></td><td>When one thing changes, others must react, without the source knowing who they are</td><td>Event emitters; callbacks like <code>onDownloadsCompleted</code>; Combine / <code>@Observable</code>; React state</td><td>Pub/sub, event buses, webhooks, Kafka consumers</td><td>Events used where a direct call is clearer; untraceable chains of listeners</td></tr>
+    <tr id="command"><td><strong>Command</strong> <span class="tag earned">daily</span></td><td>Represent a request as a value: queue it, log it, retry it, undo it</td><td>A discriminated union / Swift enum with associated values: <code>{ type: 'grab', releaseId }</code>; Redux actions</td><td>Job queues; the write-ahead log; event sourcing; CQRS commands</td><td>Command classes with <code>execute()</code> for calls that are never queued, logged or undone</td></tr>
+    <tr id="state"><td><strong>State</strong> <span class="tag option">sometimes</span></td><td>Behaviour depends on a mode, and mode-checking conditionals are spreading</td><td>An enum + exhaustive <code>switch</code> (often better); or the classic state objects. The Thai lesson flow (week 7 compares both)</td><td>Workflow engines; sagas; Kubernetes object lifecycles</td><td>State classes for a two-state boolean</td></tr>
+    <tr id="template-method"><td><strong>Template Method</strong> <span class="tag option">sometimes</span></td><td>An algorithm's skeleton is fixed; some steps vary by subclass</td><td>A base class with hooks (POODR ch. 6); or a function taking the varying steps as parameters</td><td>Framework lifecycles (request handling with hooks)</td><td>Deep hierarchies to vary one step: pass a function instead</td></tr>
+    <tr id="iterator"><td><strong>Iterator</strong> <span class="tag speculative">rare</span> (built in)</td><td>Traverse a collection without exposing its structure</td><td>Generators, <code>for…of</code>, <code>AsyncIterable</code>; Swift <code>Sequence</code>/<code>AsyncSequence</code></td><td>Cursors and pagination tokens; streaming reads</td><td>Hand-written iterator classes in a language that has generators</td></tr>
+    <tr id="chain"><td><strong>Chain of Responsibility</strong> <span class="tag option">sometimes</span></td><td>A request passes through handlers until one handles it, or each adds something</td><td>Middleware pipelines; an array of rules where the first match wins</td><td>Proxy/filter chains; API gateway plugins</td><td>A chain whose order silently matters and isn't tested</td></tr>
+    <tr id="mediator"><td><strong>Mediator</strong> <span class="tag option">sometimes</span></td><td>Many objects talk to each other in tangled ways; centralise the coordination</td><td>A coordinator/service function; a view model; a store</td><td>Orchestrators (vs. choreography); workflow engines</td><td>A "god mediator" that absorbs all logic: <code>createApiFetch</code> drifting this way</td></tr>
+    <tr id="memento"><td><strong>Memento</strong> <span class="tag speculative">rare</span></td><td>Capture and restore state without exposing internals (undo)</td><td>Immutable snapshots; value-type copies; persisted JSON</td><td>Database snapshots; checkpoints in stream processing</td><td>Snapshot machinery where an event log or a simple copy would do</td></tr>
+    <tr id="visitor"><td><strong>Visitor</strong> <span class="tag speculative">rare</span></td><td>Add operations over a fixed set of types without modifying them</td><td>An exhaustive <code>switch</code> over a discriminated union / Swift enum; the compiler checks completeness</td><td>AST transforms in compilers and linters</td><td>Double dispatch in a language with sum types</td></tr>
+    <tr id="interpreter"><td><strong>Interpreter</strong> <span class="tag speculative">rare</span></td><td>A small language must be evaluated (rules, filters, queries)</td><td>A tagged-union AST + an <code>eval</code> function. MediaClaw's matching rules could become one, if users write rules</td><td>Query engines; policy languages (OPA/Rego)</td><td>Inventing a DSL for rules that only you edit; config is cheaper</td></tr>
+  </table>
+
+  <div class="callout agent">
+    <div class="title">The three questions for any pattern an agent proposes</div>
+    <p>(1) <strong>What force is present today?</strong> Point to the code or the incident. (2) <strong>What's the smallest form?</strong> A function, an enum or a protocol usually beats the class diagram. (3) <strong>What's the carrying cost?</strong> Every pattern adds indirection that every future reader and agent pays for. If the force is only on the roadmap, check whether a <a href="/toolkit#pay-now">pay-now</a> data decision covers it more cheaply.</p>
+  </div>
+
+  <!-- ============ ARCHITECTURE ============ -->
+  <h2 id="architecture">5. Architecture &amp; integration patterns</h2>
+  <table>
+    <tr><th>Pattern</th><th>Force</th><th>Minimum form</th><th>Over-use smell</th><th>Learn it in</th></tr>
+    <tr><td><strong>Ports &amp; adapters</strong></td><td>Keep the core independent of volatile infrastructure</td><td>An interface the core owns; one adapter per vendor</td><td>Ports for things that never vary and are never faked in tests</td><td><a href="/architecture#hexagonal">Architecture §1</a></td></tr>
+    <tr><td><strong>Anti-corruption layer</strong></td><td>An upstream model would distort yours</td><td>Translate at one edge into your own types and ids</td><td>An ACL between two of your own contexts that share a language</td><td><a href="/architecture#acl">§5</a></td></tr>
+    <tr><td><strong>Repository</strong></td><td>Domain logic shouldn't write SQL; tests shouldn't need a DB</td><td>A collection-like interface with meaningful queries</td><td>Generic <code>Repository&lt;T&gt;</code> with CRUD for everything</td><td><a href="/architecture#layers">§2</a></td></tr>
+    <tr><td><strong>Service layer</strong></td><td>Use cases reachable from HTTP, CLI and jobs</td><td>Plain functions per use case</td><td>A service class per entity forwarding to the repository</td><td><a href="/architecture#layers">§2</a></td></tr>
+    <tr><td><strong>Unit of work</strong></td><td>A use case must commit or fail as a whole</td><td>One transaction per use case</td><td>Nested UoW abstractions over SQLite's <code>BEGIN</code></td><td><a href="/architecture#layers">§2</a></td></tr>
+    <tr><td><strong>Functional core, imperative shell</strong></td><td>Logic is hard to test because it's tangled with I/O</td><td>Pure derive/decide functions; a thin shell does I/O</td><td>Monad stacks in a TS codebase that doesn't need them</td><td><a href="/objects#functional-core">Objects §7</a></td></tr>
+    <tr><td><strong>Modular monolith</strong></td><td>Domains need boundaries; distribution isn't worth it</td><td>Modules with public entry points + import rules</td><td>Splitting into services to "enforce" boundaries</td><td><a href="/architecture#styles">§9</a></td></tr>
+    <tr><td><strong>Microkernel / plugin</strong></td><td>Many variants of one capability (feed sources, providers)</td><td>A registry of implementations behind one interface</td><td>Dynamic plugin loading for a fixed set compiled in</td><td><a href="/architecture#styles">§9</a></td></tr>
+    <tr><td><strong>Branch by abstraction</strong></td><td>Replace a component while shipping</td><td>Abstraction → callers → new impl → delete old</td><td>Leaving the abstraction after the old impl is gone, with one impl</td><td><a href="/architecture#branch-by-abstraction">§6</a></td></tr>
+    <tr><td><strong>Strangler fig</strong></td><td>Replace a system piece by piece</td><td>A router sending some routes to new code</td><td>Strangling something small enough to rewrite</td><td><a href="/architecture#branch-by-abstraction">§6</a></td></tr>
+    <tr><td><strong>Parallel run</strong></td><td>Old behaviour is the spec</td><td>Run both; serve old; log differences</td><td>Shadowing code whose behaviour is fully covered by tests</td><td><a href="/reliability#parallel-run">Reliability §6</a></td></tr>
+    <tr><td><strong>Reconciliation loop</strong></td><td>Desired state and actual state drift</td><td>derive desired → diff with actual → apply the difference</td><td>A reconcile loop for state that only changes on user action</td><td><a href="/objects#functional-core">Objects §7</a></td></tr>
+  </table>
+
+  <!-- ============ DATA ============ -->
+  <h2 id="data-patterns">6. Data &amp; distributed patterns</h2>
+  <table>
+    <tr><th>Pattern</th><th>Force</th><th>Minimum form</th><th>Learn it in</th></tr>
+    <tr><td><strong>Append-only log + derived state</strong></td><td>History matters; state must be rebuildable</td><td>An events table + a fold</td><td><a href="/data#review-log">Data §3</a></td></tr>
+    <tr><td><strong>Expand–contract migration</strong></td><td>Old and new code run against the same data</td><td>Add → dual-write → backfill → switch → drop</td><td><a href="/data#evolution">§5</a></td></tr>
+    <tr><td><strong>Tolerant reader</strong></td><td>Producers evolve faster than consumers</td><td>Ignore unknown fields; default missing ones</td><td><a href="/data#evolution">§5</a></td></tr>
+    <tr><td><strong>Idempotency key</strong></td><td>Retries after timeouts must not duplicate effects</td><td>Client-generated id + a processed-ids table</td><td><a href="/data#idempotency">§9</a></td></tr>
+    <tr><td><strong>Claim-then-act</strong></td><td>Concurrent check-then-act races</td><td>A unique constraint + <code>ON CONFLICT DO NOTHING</code></td><td><a href="/data#check-then-act">§8</a></td></tr>
+    <tr><td><strong>Fencing token</strong></td><td>A paused process acts on an expired lock</td><td>A monotonic number checked by storage</td><td><a href="/data#fencing">§9</a></td></tr>
+    <tr><td><strong>Transactional outbox</strong></td><td>State change + notification must not diverge</td><td>An outbox row in the same transaction + a relay</td><td><a href="/data#outbox">§12</a></td></tr>
+    <tr><td><strong>Content addressing</strong></td><td>Cache forever; detect changes cheaply</td><td>Name = hash(content + parameters)</td><td><a href="/tracks#tts">Tracks §2.3</a></td></tr>
+    <tr><td><strong>Circuit breaker, bulkhead, backoff + jitter</strong></td><td>Stop one failing dependency from taking everything</td><td>A counter and a timestamp; per-dependency limits</td><td><a href="/reliability#stability">Reliability §2</a></td></tr>
+  </table>
+
+  <!-- ============ CONFUSABLES ============ -->
+  <h2 id="confusables">7. Commonly confused pairs</h2>
+  <table>
+    <tr><th>Pair</th><th>The difference</th></tr>
+    <tr><td>Adapter vs. Facade</td><td>Adapter makes <em>one</em> interface fit an expected one; Facade simplifies a <em>whole subsystem</em> into a new, smaller interface.</td></tr>
+    <tr><td>Adapter vs. anti-corruption layer</td><td>An Adapter translates calls; an ACL also translates the <em>model</em> (types, ids, meanings) so the upstream's concepts never enter your domain.</td></tr>
+    <tr><td>Decorator vs. Proxy</td><td>Same shape. Decorator <em>adds behaviour</em>; Proxy <em>controls access</em> (lazy, remote, permission, cache).</td></tr>
+    <tr><td>Strategy vs. State</td><td>Strategy is chosen by the caller and doesn't change itself; State objects transition to other states.</td></tr>
+    <tr><td>Strategy vs. Template Method</td><td>Composition vs. inheritance for the same goal: varying part of an algorithm. Prefer Strategy unless the skeleton is truly shared.</td></tr>
+    <tr><td>Observer vs. Mediator</td><td>Observer broadcasts to whoever subscribes; Mediator knows the participants and coordinates them.</td></tr>
+    <tr><td>Command vs. event</td><td>A command is a request that may be refused ("GrabRelease"); an event is a fact that already happened ("ReleaseGrabbed").</td></tr>
+    <tr><td>Branch by abstraction vs. strangler fig</td><td>Inside the code (a component) vs. around the system (routes/features).</td></tr>
+    <tr><td>Factory vs. composition root</td><td>A factory makes objects on demand during runtime; the composition root wires the whole graph once at startup.</td></tr>
+  </table>
+
+  <!-- ============ DRILL ============ -->
+  <h2 id="drill">8. The recognition drill (weeks 6–7, then monthly)</h2>
+  <ol>
+    <li>Pick 20 files at random from MediaClaw (<code>git ls-files src | shuf -n 20</code>).</li>
+    <li>For each, write down any pattern you recognise (by force, not by name in the code), or "none".</li>
+    <li>For each one found, tag it in the ledger: is the force present today?</li>
+    <li>Ask an agent to do the same independently; compare. Where you disagree, the disagreement is the lesson. Often the agent names a pattern by shape when the force is missing.</li>
+  </ol>
+  <div class="callout read">
+    <div class="title">Reference</div>
+    <p>Shvets, <em>Dive Into Design Patterns</em> (refactoring.guru) for the illustrated catalog · Gamma, Helm, Johnson, Vlissides, <em>Design Patterns</em> (1994), reference only · Norvig, <em>Design Patterns in Dynamic Languages</em> (1996): 16 of the 23 patterns are invisible or simpler in languages with first-class functions. Read it once; it's the best argument for "modern form" above.</p>
+  </div>
+
+  <div class="page-nav">
+    <a href="/tracks"><span class="dir">Previous</span><br><span class="label">← Tracks &amp; Capstone</span></a>
+    <a href="/reference"><span class="dir">Next</span><br><span class="label">Reference →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · v2 · <a href="/reference">reference</a> · <a href="/archive/v1/">v1 archive</a>
+</footer>
+</body>
+</html>

@@ -5,29 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ch. 3 — Creational Patterns — Design Patterns for Dummies</title>
 <meta name="description" content="Factory Method, Abstract Factory, Builder, Prototype, and Singleton in TypeScript and Python, with plain-English breakdowns, pros and cons.">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/archive/v1/styles.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
 </head>
 <body>
 <header class="site">
   <div class="inner">
-    <a class="logo" href="/">DP<span>4</span>D</a>
+    <a class="logo" href="/archive/v1/">DP<span>4</span>D</a>
     <nav class="main">
-      <a href="/">Home</a>
-      <a href="/schedule">Schedule</a>
-      <a href="/foundations">1 · Foundations</a>
-      <a href="/principles">2 · Principles</a>
-      <a href="/creational" class="active">3 · Creational</a>
-      <a href="/structural">4 · Structural</a>
-      <a href="/behavioral">5 · Behavioral</a>
-      <a href="/data-intensive">6 · Data</a>
-      <a href="/projects">7 · Projects</a>
-      <a href="/reference">Reference</a>
+      <a href="/archive/v1/">Home</a>
+      <a href="/archive/v1/schedule">Schedule</a>
+      <a href="/archive/v1/foundations">1 · Foundations</a>
+      <a href="/archive/v1/principles">2 · Principles</a>
+      <a href="/archive/v1/creational" class="active">3 · Creational</a>
+      <a href="/archive/v1/structural">4 · Structural</a>
+      <a href="/archive/v1/behavioral">5 · Behavioral</a>
+      <a href="/archive/v1/data-intensive">6 · Data</a>
+      <a href="/archive/v1/projects">7 · Projects</a>
+      <a href="/archive/v1/reference">Reference</a>
     </nav>
   </div>
 </header>
 
 <main>
+  <div class="callout warn"><div class="title">Archived · v1</div><p>This is the original version of the course (GoF-centred, written for a React developer new to OOP), kept as it was on 2026-12-08. The current course lives at <a href="/">the home page</a>.</p></div>
   <div class="kicker">Chapter 3 · Weeks 5–7</div>
   <h1>Creational Patterns</h1>
   <p class="lede">Five patterns about one question: <strong>who decides which concrete class gets instantiated, and where does that decision live?</strong> Every <code>new Foo()</code> is a hard-coded commitment; creational patterns move that commitment somewhere you can change it.</p>
@@ -46,7 +47,7 @@
   <h2 id="factory-method">1. Factory Method</h2>
   <div class="pattern-meta"><span class="tag">Creational</span><span class="tag freq-high">Use constantly</span><span class="tag">a.k.a. Virtual Constructor</span></div>
   <p class="intent">Define an interface for creating an object, but let subclasses (or a passed-in function) decide which class to instantiate.</p>
-  <p><strong>Problem.</strong> Your notification service does useful work — assembling messages, retry logic, rate limiting — but somewhere inside it says <code>new EmailSender()</code>. Now the whole service is welded to email. Adding SMS means editing the service's guts, violating <a href="/principles#ocp">Open/Closed</a>.</p>
+  <p><strong>Problem.</strong> Your notification service does useful work — assembling messages, retry logic, rate limiting — but somewhere inside it says <code>new EmailSender()</code>. Now the whole service is welded to email. Adding SMS means editing the service's guts, violating <a href="/archive/v1/principles#ocp">Open/Closed</a>.</p>
   <p><strong>Solution.</strong> Keep all the useful logic in a base class, but route the <code>new</code> through an overridable method — the <em>factory method</em>. Subclasses override only that one creation decision.</p>
   <div><span class="code-label ts">TypeScript</span></div>
   <pre><code class="language-ts">interface Sender { deliver(to: string, body: string): Promise&lt;void&gt;; }
@@ -312,7 +313,7 @@ pool = ConnectionPool(os.environ["DB_URL"])
   <p>ES modules give TypeScript the same free ride: <code>export const pool = new ConnectionPool(…)</code> is evaluated once and cached by the module system. If you need a singleton, this is the form to use in both languages.</p>
   <div class="callout warn">
     <div class="title">Why this pattern is on probation</div>
-    <p>Singleton solves "exactly one instance" but smuggles in <strong>global state</strong>: every user of <code>getInstance()</code> has a hidden dependency invisible in its signature, tests can't substitute a fake without hacks, test cases bleed state into each other, and "one per process" becomes a lie the day you need one-per-tenant or one-per-request. The modern compromise: it's fine for <em>stateless or effectively-immutable</em> things (config, logger), but anything with mutable state should be created once at your composition root and <a href="/foundations#di">injected</a> — you get "exactly one in practice" without the global access. When you see <code>getInstance()</code> sprinkled through a codebase, read it as a dependency graph nobody wrote down.</p>
+    <p>Singleton solves "exactly one instance" but smuggles in <strong>global state</strong>: every user of <code>getInstance()</code> has a hidden dependency invisible in its signature, tests can't substitute a fake without hacks, test cases bleed state into each other, and "one per process" becomes a lie the day you need one-per-tenant or one-per-request. The modern compromise: it's fine for <em>stateless or effectively-immutable</em> things (config, logger), but anything with mutable state should be created once at your composition root and <a href="/archive/v1/foundations#di">injected</a> — you get "exactly one in practice" without the global access. When you see <code>getInstance()</code> sprinkled through a codebase, read it as a dependency graph nobody wrote down.</p>
   </div>
   <div class="callout plain">
     <div class="title">In plain English</div>
@@ -340,17 +341,17 @@ pool = ConnectionPool(os.environ["DB_URL"])
     <li>What bug does Builder's <code>build()</code> step make impossible?</li>
     <li>Shallow vs. deep copy: describe a bug each one causes.</li>
     <li>Defend and prosecute Singleton in two sentences each.</li>
-    <li>Project task: in <a href="/projects#project-1">Taskline</a>, output renderers should now come from a factory, and config should be one injected object — not a global.</li>
+    <li>Project task: in <a href="/archive/v1/projects#project-1">Taskline</a>, output renderers should now come from a factory, and config should be one injected object — not a global.</li>
   </ul>
 
   <div class="page-nav">
-    <a href="/principles"><span class="dir">Previous</span><br><span class="label">← Ch. 2 — Principles</span></a>
-    <a href="/structural"><span class="dir">Next</span><br><span class="label">Ch. 4 — Structural Patterns →</span></a>
+    <a href="/archive/v1/principles"><span class="dir">Previous</span><br><span class="label">← Ch. 2 — Principles</span></a>
+    <a href="/archive/v1/structural"><span class="dir">Next</span><br><span class="label">Ch. 4 — Structural Patterns →</span></a>
   </div>
 </main>
 
 <footer class="site">
-  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+  Design Patterns for Dummies · <a href="/archive/v1/">home</a> · <a href="/archive/v1/reference">reference</a>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>

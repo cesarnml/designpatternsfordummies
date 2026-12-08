@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1 — Complexity &amp; Evolution — Design Patterns for Dummies</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/toolkit">Toolkit</a>
+      <a href="/complexity" class="active">1 · Complexity</a>
+      <a href="/objects">2 · Objects</a>
+      <a href="/architecture">3 · Architecture</a>
+      <a href="/data">4 · Data</a>
+      <a href="/reliability">5 · Reliability</a>
+      <a href="/tracks">6 · Tracks</a>
+      <a href="/patterns">Patterns</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Phase 1 · Weeks 1–3</div>
+  <h1>Complexity, Taste &amp; Evolutionary Design</h1>
+  <p class="lede">Before patterns, before architecture: a theory of what makes software expensive to change, a precise version of YAGNI, and an account of how real systems grow when nobody wrote the spec up front.</p>
+
+  <div class="toc">
+    <div class="title">In this chapter</div>
+    <ol>
+      <li><a href="#what">What complexity is</a></li>
+      <li><a href="#strategic">Strategic vs. tactical (and agents)</a></li>
+      <li><a href="#deep-modules">Deep modules and information hiding</a></li>
+      <li><a href="#errors">Errors, comments, designing twice</a></li>
+      <li><a href="#simple">Simple vs. easy; essential vs. accidental</a></li>
+      <li><a href="#yagni">YAGNI done right</a></li>
+      <li><a href="#evolution">How real systems grow</a></li>
+      <li><a href="#debt">Debt, 3X, and when to restructure</a></li>
+      <li><a href="#archaeology">Method: git archaeology</a></li>
+      <li><a href="#checkpoint">Checkpoint</a></li>
+    </ol>
+  </div>
+
+  <h2 id="what">1. What complexity is</h2>
+  <p>John Ousterhout's definition is deliberately practical: <strong>complexity is anything about the structure of a system that makes it hard to understand and modify.</strong> Not "lots of code", not "clever algorithms": a large system can be simple to work in, and a small one can be miserable. Complexity is measured by the people (and now agents) who have to change it.</p>
+  <p>It shows up as three symptoms:</p>
+  <table>
+    <tr><th>Symptom</th><th>What it looks like</th><th>How to measure it</th></tr>
+    <tr><td><strong>Change amplification</strong></td><td>A conceptually simple change requires edits in many places.</td><td>Files touched per feature commit (your week-1 count).</td></tr>
+    <tr><td><strong>Cognitive load</strong></td><td>How much a developer must know to make a change safely.</td><td>How much context an agent needs in its prompt to not break something.</td></tr>
+    <tr><td><strong>Unknown unknowns</strong></td><td>It isn't obvious <em>which</em> code must change, or what you need to know. The worst of the three.</td><td>Bugs found after "done", in code nobody thought was related.</td></tr>
+  </table>
+  <p>And it has two causes: <strong>dependencies</strong> (code can't be understood or changed in isolation) and <strong>obscurity</strong> (important information isn't obvious). Complexity is <em>incremental</em>: no single commit creates it; it accumulates in hundreds of small "it's just one more…" decisions. That's why it's hard to fight and why a habit, not a heroic refactor, is the cure.</p>
+  <div class="callout repo">
+    <div class="title">In your repos</div>
+    <p><code>createApiFetch</code> in MediaClaw's <code>src/api.ts</code> is all three symptoms in one place. Change amplification: nearly every feature touches it. Cognitive load: its ~40-field dependencies object means a reader must know the whole daemon to change one route. Unknown unknowns: a closure shared by ~105 routes means a variable captured for music can affect a podcast handler. None of this was a bad decision on the day it was made. Each route was "just one more".</p>
+  </div>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A kitchen is complex not because it has many tools but because of how they're arranged. If making toast means moving the blender, unplugging the kettle and remembering that the left burner is secretly wired to the fridge light, that kitchen is complex, even if it's small. Complexity is the friction of making a change, measured by the person making it.</p>
+  </div>
+
+  <h2 id="strategic">2. Strategic vs. tactical programming, and why agents are tactical</h2>
+  <p><strong>Tactical programming</strong> means getting the current feature working as fast as possible. <strong>Strategic programming</strong> treats working code as necessary but not sufficient: the primary goal is a great <em>design</em> that also works. Ousterhout's advice is an <em>investment mindset</em>: spend roughly 10–20% of development time on design improvements, continuously, rather than in big cleanups that never get scheduled. He names the anti-hero: the <strong>tactical tornado</strong>, who ships features at astonishing speed and leaves a wake of complexity for everyone else.</p>
+  <div class="callout agent">
+    <div class="title">The agent-era twist</div>
+    <p>An AI coding agent, left alone, is the most productive tactical tornado ever built. It optimises for the ticket in front of it: tests green, diff plausible. It won't refuse to add the 106th route to <code>createApiFetch</code>, because adding it <em>is</em> the locally correct move. <strong>The 10–20% investment is now your job</strong>, exercised at the plan and decompose gates. You're no longer the one typing; you're the one deciding when to invest.</p>
+  </div>
+
+  <h2 id="deep-modules">3. Deep modules and information hiding</h2>
+  <p>A module (a function, class, file, package or service) has an <strong>interface</strong> (what users must know) and an <strong>implementation</strong> (what it does for them). The best modules are <strong>deep</strong>: a small, simple interface hiding a lot of functionality. Unix file I/O is the classic example: five calls (<code>open</code>, <code>read</code>, <code>write</code>, <code>lseek</code>, <code>close</code>) hide caching, devices, permissions, disk layout and concurrency.</p>
+  <p><strong>Shallow</strong> modules have interfaces nearly as complex as their implementations. They add a name and an indirection but hide nothing. The pathological case is <strong>classitis</strong>: lots of tiny classes, each simple, together a maze.</p>
+  <div class="code-label ts">TypeScript: shallow vs. deep</div>
+<pre><code class="language-ts">// Shallow: the caller still has to know the protocol, the order, and the failure modes.
+class FeedFetcher {
+  buildRequest(url: string): Request { /* … */ }
+  send(req: Request): Promise&lt;Response&gt; { /* … */ }
+  checkStatus(res: Response): void { /* throws */ }
+  parseXml(text: string): XmlDoc { /* … */ }
+  extractItems(doc: XmlDoc): RawItem[] { /* … */ }
+}
+
+// Deep: one call; retries, encodings, malformed XML and empty feeds are hidden.
+interface FeedSource {
+  latest(since: Date): Promise&lt;FeedItem[]&gt;;
+}</code></pre>
+  <h3>Information hiding (Parnas, 1972)</h3>
+  <p>David Parnas's paper is the root of almost everything in this course. He compared two ways to decompose a small program into modules: by <em>steps in processing</em> (input, shift, sort, output) vs. by <em>design decisions likely to change</em>. The second was far better, because each likely change was confined to one module. The rule: <strong>each module hides a design decision from the others.</strong> A decision that leaks into several modules is <strong>information leakage</strong>, the most important red flag in Ousterhout's book.</p>
+  <p>A common way to leak: <strong>temporal decomposition</strong>, structuring code by the order things happen ("read the file, then parse it, then save it") rather than by what knowledge each step needs. When the file format changes, the reader <em>and</em> the parser <em>and</em> the saver all change.</p>
+  <h3>Pull complexity downward</h3>
+  <p>When complexity is unavoidable, it should live <em>inside</em> a module rather than be pushed onto its callers. Config options are the usual way of pushing it up: "we couldn't decide, so you decide". Every option is a decision exported to the user, and every boolean option doubles the number of behaviours someone must reason about.</p>
+  <div class="callout repo">
+    <div class="title">In your repos</div>
+    <p>Codogotchi's v2.x platform settings: display mode (own / combined / minimalist / off) × session pets × session cap (2–10 or unlimited) × idle TTL × grandfather admission × last-active immunity × HUD bearer election. Each option was reasonable on its own. Together they produced Phase 15's bug classes, and phases 16–21 were spent consolidating. That's "pull complexity downward" read in reverse: the options pushed the combinatorics onto the code that had to honour every combination.</p>
+  </div>
+
+  <h2 id="errors">4. Errors, comments, and designing twice</h2>
+  <p><strong>Define errors out of existence.</strong> Exceptions are among the worst sources of complexity, because every caller must handle them. Often the better move is to redefine the operation so the error case can't happen. Ousterhout's example: Tcl's <code>unset</code> threw if the variable didn't exist; it would have been simpler to define <code>unset</code> as "make sure this variable doesn't exist", which can't fail. Your <code>schema_version</code> fallback "unknown state → idle" is the same move: an unrecognised state isn't an error, it's idle.</p>
+  <p><strong>Design it twice.</strong> Before committing to a design, sketch a radically different alternative. The first idea is rarely the best, and comparing two designs reveals the trade-offs. With agents this is nearly free: ask for two genuinely different approaches before approving either.</p>
+  <p><strong>Comments should describe what isn't obvious from the code</strong>: the <em>why</em>, the invariants, the units, the things a reader can't infer. They shouldn't narrate history. That belongs in git and ADRs.</p>
+  <div class="callout repo">
+    <div class="title">In your repos</div>
+    <p>Compare two kinds of comment in your own code. MediaClaw's <code>event-loop-lag.ts</code> explains <em>why the module exists</em>, which alternative was considered (<code>monitorEventLoopDelay</code>) and why it was rejected. That's a great comment. Codogotchi's <code>PoolDerive.swift</code> opens with "P18.01 wires exactly <code>FloatingPetWindowPool.update()</code> Steps 1–5b…". That's ticket history, and Codogotchi's own retro 21 records the result: doc comments drifting after renames.</p>
+  </div>
+
+  <h2 id="simple">5. Simple vs. easy; essential vs. accidental</h2>
+  <p>Rich Hickey's talk <em>Simple Made Easy</em> separates two words people use interchangeably. <strong>Easy</strong> means <em>near at hand</em>: familiar, already installed, one command away. <strong>Simple</strong> means <em>not intertwined</em>: one concept, one role, one dimension. The opposite of simple is <strong>complected</strong> (braided together). Easy is relative to you; simple is a property of the thing. Agents are extraordinarily good at <em>easy</em>. Simple is still your job.</p>
+  <p>Fred Brooks (<em>No Silver Bullet</em>, 1986) split complexity into <strong>essential</strong> (inherent in the problem) and <strong>accidental</strong> (introduced by our tools and choices). Moseley and Marks (<em>Out of the Tar Pit</em>, 2006) sharpened it: the biggest source of accidental complexity is <strong>state</strong>, followed by control flow and code volume. Their prescription: separate essential state, derived state and logic, and keep as much as possible in the logic. You'll meet the same idea three more times: as <a href="/objects#functional-core">functional core, imperative shell</a>, as event logs with derived state in <a href="/data#models">Phase 4</a>, and in your own derive/diff/apply.</p>
+
+  <h2 id="yagni">6. YAGNI done right</h2>
+  <p>"You aren't gonna need it" comes from Extreme Programming. It's often misread as "never plan ahead". Martin Fowler's essay <em>Yagni</em> gives the precise version. A <strong>presumptive feature</strong> (built now for a need you expect later) has four costs:</p>
+  <table>
+    <tr><th>Cost</th><th>Meaning</th></tr>
+    <tr><td>Build</td><td>The effort to build it now.</td></tr>
+    <tr><td>Delay</td><td>The value you didn't ship because you were building this instead.</td></tr>
+    <tr><td>Carry</td><td>Every future change has to understand and work around it. Paid forever, even if it's never used.</td></tr>
+    <tr><td>Repair</td><td>When the need does arrive, it's rarely shaped as you guessed; you rebuild it anyway.</td></tr>
+  </table>
+  <p>Even when you're <em>right</em> that you'll need it, the carry and delay costs usually outweigh building it later. YAGNI explicitly <strong>does not</strong> apply to work that makes the software easier to change (refactoring, tests, clear boundaries). That's not a presumptive feature; it's the thing that makes deferral cheap.</p>
+  <h3>The wrong abstraction</h3>
+  <p>Sandi Metz: <strong>"duplication is far cheaper than the wrong abstraction."</strong> The failure story goes: someone extracts an abstraction from duplicated code; a new requirement almost fits, so a parameter is added; then a conditional; then another. Each later programmer feels obliged to preserve the abstraction (sunk cost), and it becomes incomprehensible. Her remedy is the opposite of what feels natural: <strong>inline the abstraction back into the callers</strong>, delete what each caller doesn't need, and let the real abstraction emerge.</p>
+  <p>This is <em>99 Bottles</em> territory, which you've finished: Shameless Green, tolerating duplication until the next requirement reveals what varies, and the flocking rules for finding the abstraction by making similar things more alike. The <strong>rule of three</strong> (from <em>Refactoring</em>: the first time you just do it, the second time you wince at the duplication, the third time you refactor) is the same instinct in one line.</p>
+  <h3>Both directions</h3>
+  <p>YAGNI guards against <em>premature</em> structure. Its mirror image, structure that's <em>overdue</em>, is just as real and gets far less attention. Both are timing errors. The <a href="/toolkit#ledger">abstraction ledger</a> and the <a href="/toolkit#pay-now">pay-now vs. defer</a> table are the tools for telling them apart, and the <a href="/toolkit#smells">two smell lists</a> are the field guide.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Don't buy a bigger house for children you might have. But if the baby has arrived and is sleeping in the bathtub, the "wait and see" phase is over. YAGNI is about not paying for imaginary futures; it was never permission to ignore the present.</p>
+  </div>
+
+  <h2 id="evolution">7. How real systems grow</h2>
+  <p>Your products grew from usage. MediaClaw started as an RSS ingestion engine with dedupe and regex matching; usage showed what a compelling product needed, and it grew into TV and movie Discovery, tracked-show identity, a torrent manager, music, podcasts and licensing. That isn't a failure of planning. It's how most successful software is built, and there's a body of work about it:</p>
+  <ul>
+    <li><strong>Gall's Law</strong> (John Gall, <em>Systemantics</em>, 1975): <em>a complex system that works is invariably found to have evolved from a simple system that worked.</em> A complex system designed from scratch never works and can't be patched into working. Growth from usage is the <em>only</em> reliable path, so the question is how to grow well.</li>
+    <li><strong>Lehman's laws of software evolution</strong> (from the 1970s onward): a system in real use must <em>continually change</em> or become progressively less useful; and as it changes, its <em>complexity increases unless work is done to maintain or reduce it</em>. The second law is the one to tape to the wall: entropy is the default.</li>
+    <li><strong><em>Big Ball of Mud</em></strong> (Foote &amp; Yoder, 1997) is surprisingly sympathetic. It explains why piecemeal growth under pressure produces mud, and catalogues the coping patterns: <em>Piecemeal Growth</em>, <em>Keep It Working</em>, <em>Shearing Layers</em> (parts that change at different rates should be separated), <em>Sweeping It Under the Rug</em> (quarantine the mess behind a facade) and, finally, <em>Reconstruction</em>.</li>
+    <li><strong>Stewart Brand, <em>How Buildings Learn</em></strong>: buildings have layers that change at different rates (site, structure, skin, services, space plan, stuff). Good buildings let the fast layers change without disturbing the slow ones. In software: data and contracts are slow layers; UI and adapters are fast ones.</li>
+  </ul>
+  <div class="callout repo">
+    <div class="title">In your repos</div>
+    <p>MediaClaw's daemon is a textbook <em>Keep It Working</em> system, and it's genuinely well kept: telemetry-driven fixes, stall diagnostics, retries. What it hasn't done yet is the <em>Shearing Layers</em> move at the domain level: music and podcasts change at a different rate and for different reasons than TV matching, but they share a closure.</p>
+  </div>
+
+  <h2 id="debt">8. Debt, 3X, and when to restructure</h2>
+  <p><strong>Ward Cunningham's original debt metaphor</strong> (1992, clarified in a 2009 video) wasn't about sloppy code. He meant: you ship before you fully understand the domain, which is fine, like borrowing money, <em>as long as you pay it back</em> by refactoring the code to reflect what you've since learned. The debt is the gap between your current understanding and what the code says. Interest is paid every time someone works in code that reflects an old understanding. That's MediaClaw precisely: the code still says "RSS tool with extras" in places where you now know it's "a media manager with several domains".</p>
+  <p>Fowler later added a <strong>technical debt quadrant</strong>: debt is <em>reckless</em> or <em>prudent</em>, and <em>deliberate</em> or <em>inadvertent</em>. Prudent-inadvertent ("now we know how we should have done it") is unavoidable and healthy if you pay it down. It's the kind growth from usage produces.</p>
+  <h3>Kent Beck's 3X: Explore, Expand, Extract</h3>
+  <p>Beck argues that a product passes through three phases with <em>different</em> correct engineering behaviour:</p>
+  <table>
+    <tr><th>Phase</th><th>The situation</th><th>Correct behaviour</th><th>Your products</th></tr>
+    <tr><td><strong>Explore</strong></td><td>You don't know what's valuable. Most experiments fail.</td><td>Cheap, fast, disposable. Over-engineering here is waste.</td><td>MediaClaw's RSS-matcher days; the Thai app in week 3</td></tr>
+    <tr><td><strong>Expand</strong></td><td>Something works and demand grows faster than the system.</td><td>Find the next bottleneck and remove it, repeatedly.</td><td>MediaClaw 2026: performance work, new domains from usage</td></tr>
+    <tr><td><strong>Extract</strong></td><td>Growth is predictable; efficiency and margins matter.</td><td>Classic engineering: economies of scale, careful design.</td><td>Not yet</td></tr>
+  </table>
+  <p>Mistakes come from applying one phase's rules in another: extracting-quality engineering during Explore wastes your experiments; exploring-quality hacks during Expand become the mud.</p>
+  <h3>The restructuring trigger: <em>99 Bottles</em>, scaled up</h3>
+  <p>You already know the core loop from <em>99 Bottles</em>. A new requirement arrives. Ask: <em>is the code open to this change?</em> If not, refactor until it is, <em>then</em> add the feature. Beck's one-line version: <strong>"make the change easy (warning: this may be hard), then make the easy change."</strong> In <em>99 Bottles</em> you practised this inside one class. This course practises it at the scale of modules and domains:</p>
+  <ul class="check">
+    <li>A new <strong>domain</strong> arrives (music, podcasts): is the codebase open to a new domain, or will it pile into the shared module?</li>
+    <li>A new <strong>provider</strong> arrives (TheTVDB, Jellyfin): is there a seam, and do we own our ids?</li>
+    <li>A new <strong>option</strong> arrives: does it multiply states, or could the behaviour be defined so the option isn't needed?</li>
+    <li>A new <strong>process</strong> arrives (a second daemon, a sync server): which single-process assumptions break?</li>
+  </ul>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A family adds rooms to a house as kids arrive. That's normal; nobody designs the four-bedroom house before the first date. The skill is noticing, at the moment the second kid arrives, that the new room needs its own door from the hallway, rather than being reachable only through the first kid's bedroom. Too early, and you're building a hallway for kids who may never exist. Too late, and everyone walks through everyone else's room forever.</p>
+  </div>
+
+  <h2 id="archaeology">9. Method: git archaeology</h2>
+  <p>The week-3 lab trains decision-making under uncertainty, which is the actual job. You reconstruct moments where a boundary decision was due, and decide them again <em>without hindsight</em>.</p>
+  <div class="code-label sh">Shell: finding the arrivals</div>
+<pre><code class="language-bash"># When did each domain directory first appear?
+for d in music podcasts upcoming license; do
+  git log --diff-filter=A --format='%ad %h %s' --date=short -- "src/$d" | tail -1
+done
+
+# How did a module grow? Lines over time for api.ts
+git log --format='%h %ad' --date=short -- src/api.ts | while read h d; do
+  echo "$d $(git show $h:src/api.ts 2&gt;/dev/null | wc -l)"
+done | awk 'NR%25==1'
+
+# Files touched per feature commit (change amplification)
+git log --no-merges --grep='^feat' --format='%h' -n 20 | while read h; do
+  echo "$h $(git show --name-only --format= $h | grep -c .)"
+done</code></pre>
+  <p>For each arrival, write a short note dated to that day: <em>what did I know? what was the second concrete use? what would a seam have cost then? was it a pay-now item (data, ids, contracts) or a defer item (code)?</em> Then compare with what actually happened and what it cost later. Be fair to your past self: half the value is discovering that some "mess" was the right call in Explore.</p>
+
+  <h2 id="checkpoint">10. Checkpoint</h2>
+  <ul class="check">
+    <li>Name Ousterhout's three symptoms and two causes of complexity, with a MediaClaw example of each symptom.</li>
+    <li>Explain "deep module" and "information leakage" using Parnas's 1972 argument.</li>
+    <li>Give Fowler's four costs of a presumptive feature, and say what YAGNI explicitly does <em>not</em> apply to.</li>
+    <li>Explain why "duplication is far cheaper than the wrong abstraction", and Metz's remedy.</li>
+    <li>State Gall's Law and Lehman's second law, and apply both to MediaClaw's history.</li>
+    <li>Explain Cunningham's <em>original</em> debt metaphor and why it fits growth from usage.</li>
+    <li>Place each of your products in Beck's 3X, and say what that implies for how you should engineer it now.</li>
+    <li>For one past arrival in MediaClaw, defend (without hindsight) the boundary decision you'd have made that day.</li>
+  </ul>
+
+  <div class="page-nav">
+    <a href="/toolkit"><span class="dir">Previous</span><br><span class="label">← The Toolkit</span></a>
+    <a href="/objects"><span class="dir">Next</span><br><span class="label">Phase 2 — Objects, Tests &amp; Patterns →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · v2 · <a href="/reference">reference</a> · <a href="/archive/v1/">v1 archive</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

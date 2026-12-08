@@ -5,29 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ch. 2 — Design Principles — Design Patterns for Dummies</title>
 <meta name="description" content="Encapsulate what varies, composition over inheritance, SOLID, and a UML crash course — in TypeScript and Python, with plain-English breakdowns.">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/archive/v1/styles.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
 </head>
 <body>
 <header class="site">
   <div class="inner">
-    <a class="logo" href="/">DP<span>4</span>D</a>
+    <a class="logo" href="/archive/v1/">DP<span>4</span>D</a>
     <nav class="main">
-      <a href="/">Home</a>
-      <a href="/schedule">Schedule</a>
-      <a href="/foundations">1 · Foundations</a>
-      <a href="/principles" class="active">2 · Principles</a>
-      <a href="/creational">3 · Creational</a>
-      <a href="/structural">4 · Structural</a>
-      <a href="/behavioral">5 · Behavioral</a>
-      <a href="/data-intensive">6 · Data</a>
-      <a href="/projects">7 · Projects</a>
-      <a href="/reference">Reference</a>
+      <a href="/archive/v1/">Home</a>
+      <a href="/archive/v1/schedule">Schedule</a>
+      <a href="/archive/v1/foundations">1 · Foundations</a>
+      <a href="/archive/v1/principles" class="active">2 · Principles</a>
+      <a href="/archive/v1/creational">3 · Creational</a>
+      <a href="/archive/v1/structural">4 · Structural</a>
+      <a href="/archive/v1/behavioral">5 · Behavioral</a>
+      <a href="/archive/v1/data-intensive">6 · Data</a>
+      <a href="/archive/v1/projects">7 · Projects</a>
+      <a href="/archive/v1/reference">Reference</a>
     </nav>
   </div>
 </header>
 
 <main>
+  <div class="callout warn"><div class="title">Archived · v1</div><p>This is the original version of the course (GoF-centred, written for a React developer new to OOP), kept as it was on 2026-12-08. The current course lives at <a href="/">the home page</a>.</p></div>
   <div class="kicker">Chapter 2 · Weeks 3–4</div>
   <h1>Design Principles</h1>
   <p class="lede">Patterns are recipes; principles are taste. Every one of the 23 patterns ahead is a mechanical application of the handful of ideas on this page.</p>
@@ -70,7 +71,7 @@ class NoDiscount implements DiscountPolicy {
 function price(order: Order, policy: DiscountPolicy): number {
   return policy.apply(order.subtotal);   // stable forever
 }</code></pre>
-  <p>The stable part (<code>price</code>) and the volatile part (policies) now change independently. You just derived the <a href="/behavioral#strategy">Strategy pattern</a> from first principles — most patterns fall out of this move applied to different kinds of variation: <em>what varies is the object being created</em> → factories; <em>what varies is the reaction to an event</em> → Observer; <em>what varies is a step in an algorithm</em> → Template Method.</p>
+  <p>The stable part (<code>price</code>) and the volatile part (policies) now change independently. You just derived the <a href="/archive/v1/behavioral#strategy">Strategy pattern</a> from first principles — most patterns fall out of this move applied to different kinds of variation: <em>what varies is the object being created</em> → factories; <em>what varies is the reaction to an event</em> → Observer; <em>what varies is a step in an algorithm</em> → Template Method.</p>
   <div class="callout plain">
     <div class="title">In plain English</div>
     <p>Keep the stuff that changes away from the stuff that doesn't — like a house putting wiring behind removable panels rather than inside poured concrete. You expect to rewire someday; you don't expect to move the foundation. Code that mixes the two forces you to jackhammer concrete every time a light switch moves.</p>
@@ -114,7 +115,7 @@ const report = new Report(new Pdf(), [new Encrypt(key), new Gzip()]);</code></pr
             out = t.apply(out)
         return out</code></pre>
   <p>Inheritance multiplies (N×M classes); composition adds (N+M) and lets you combine at <em>runtime</em>. Inheritance also welds you to the parent's internals — the <em>fragile base class</em> problem, where an innocent parent refactor breaks children that depended on its call order. Composition only touches the public interface.</p>
-  <p>When inheritance <em>is</em> right: genuine, permanent is-a relationships with shallow hierarchies (an <code>HttpError</code> is an <code>Error</code>), and framework hook points (<a href="/behavioral#template-method">Template Method</a>). Depth of one, rarely two. If you're overriding a method to <em>cancel</em> parent behavior, it was never is-a.</p>
+  <p>When inheritance <em>is</em> right: genuine, permanent is-a relationships with shallow hierarchies (an <code>HttpError</code> is an <code>Error</code>), and framework hook points (<a href="/archive/v1/behavioral#template-method">Template Method</a>). Depth of one, rarely two. If you're overriding a method to <em>cancel</em> parent behavior, it was never is-a.</p>
   <div class="callout plain">
     <div class="title">In plain English</div>
     <p>Inheritance is deciding what something <em>is</em> at birth, permanently — a Swiss-army knife with the blades welded on. Composition is a toolbox — you drop in the screwdriver you need today and swap it tomorrow. Both cut; only one adapts. Buy toolboxes.</p>
@@ -178,7 +179,7 @@ class CheapPrinter implements Printer { /* just print */ }</code></pre>
   <p>Python barely needs a rule here — small <code>Protocol</code>s are idiomatic. TS structural typing helps too: type parameters as the <em>narrowest</em> capability the function actually uses.</p>
 
   <h3 id="dip">D — Dependency Inversion Principle</h3>
-  <p><em>High-level policy should not depend on low-level detail; both depend on abstractions.</em> Concretely: your business logic defines the interface it needs (<code>OrderRepository</code>), and the Postgres implementation depends on <em>that</em> — the arrow of dependency points from detail to policy, inverted from the naive direction. You met the mechanism in <a href="/foundations#di">Chapter 1 §8</a> (constructor injection); DIP is the architectural rule for which way the arrows must point. It's the principle behind hexagonal/clean architecture, and it's what makes your core testable without a database.</p>
+  <p><em>High-level policy should not depend on low-level detail; both depend on abstractions.</em> Concretely: your business logic defines the interface it needs (<code>OrderRepository</code>), and the Postgres implementation depends on <em>that</em> — the arrow of dependency points from detail to policy, inverted from the naive direction. You met the mechanism in <a href="/archive/v1/foundations#di">Chapter 1 §8</a> (constructor injection); DIP is the architectural rule for which way the arrows must point. It's the principle behind hexagonal/clean architecture, and it's what makes your core testable without a database.</p>
 
   <div class="callout plain">
     <div class="title">In plain English — all five</div>
@@ -207,7 +208,7 @@ class CheapPrinter implements Printer { /* just print */ }</code></pre>
   <p>The most common failure mode after learning patterns isn't misusing one — it's using them <em>everywhere</em> ("patternitis"). Three rules keep you honest for the next 22 weeks:</p>
   <ul>
     <li><strong>Rule of three.</strong> Abstract on the third occurrence, not the first. One case: write it inline. Two: copy it, feel the itch. Three: now you know the shape of the variation, extract the seam. Premature abstraction guesses the axis of change and usually guesses wrong — and a wrong abstraction is more expensive than duplication.</li>
-    <li><strong>Patterns are refactoring targets, not starting points.</strong> Write the direct version; refactor toward a pattern when the pain is real. (This is the thesis of Fowler's <em>Refactoring</em>, your first stop on the <a href="/reference#further-reading">further-reading shelf</a>.)</li>
+    <li><strong>Patterns are refactoring targets, not starting points.</strong> Write the direct version; refactor toward a pattern when the pain is real. (This is the thesis of Fowler's <em>Refactoring</em>, your first stop on the <a href="/archive/v1/reference#further-reading">further-reading shelf</a>.)</li>
     <li><strong>The language may already have the pattern.</strong> Iterator is a <code>for</code> loop now. Strategy is often just a function. Singleton is a module constant. In TS and Python, always ask "what's the idiomatic version?" before building the ceremonial one — this site flags it pattern by pattern.</li>
   </ul>
   <div class="callout plain">
@@ -221,13 +222,13 @@ class CheapPrinter implements Printer { /* just print */ }</code></pre>
   </div>
 
   <div class="page-nav">
-    <a href="/foundations"><span class="dir">Previous</span><br><span class="label">← Ch. 1 — Foundations</span></a>
-    <a href="/creational"><span class="dir">Next</span><br><span class="label">Ch. 3 — Creational Patterns →</span></a>
+    <a href="/archive/v1/foundations"><span class="dir">Previous</span><br><span class="label">← Ch. 1 — Foundations</span></a>
+    <a href="/archive/v1/creational"><span class="dir">Next</span><br><span class="label">Ch. 3 — Creational Patterns →</span></a>
   </div>
 </main>
 
 <footer class="site">
-  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+  Design Patterns for Dummies · <a href="/archive/v1/">home</a> · <a href="/archive/v1/reference">reference</a>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>

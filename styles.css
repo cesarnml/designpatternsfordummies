@@ -335,3 +335,69 @@ footer.site a { color: var(--text-dim); }
 .hero h1 { font-size: 2.6rem; }
 .hero .lede { font-size: 1.2rem; max-width: 640px; }
 .pill-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 1.2rem 0 0; }
+
+/* =========================================================
+   v2 additions
+   ========================================================= */
+.callout.repo { border-left-color: var(--purple); }
+.callout.repo .title { color: var(--purple); }
+.callout.agent { border-left-color: var(--accent); }
+.callout.agent .title { color: var(--accent); }
+.callout.lab { border-left-color: var(--amber); background: #1a1810; }
+.callout.lab .title { color: var(--amber); }
+
+/* ledger tags */
+.tag.earned { color: var(--green); border-color: var(--green); }
+.tag.option { color: var(--accent); border-color: var(--accent); }
+.tag.speculative { color: var(--red); border-color: var(--red); }
+.tag.overdue { color: var(--amber); border-color: var(--amber); }
+.tag.hand { color: var(--amber); border-color: var(--amber); }
+
+/* schedule days */
+.week .goal { color: var(--text-dim); font-size: 15px; margin: 0 0 6px; }
+.days { list-style: none; padding: 0; margin: 10px 0 0; }
+.days li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px dashed var(--border);
+  font-size: 15.5px;
+}
+.days li:first-child { border-top: none; }
+.days .d {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  padding-top: 3px;
+}
+.days .d.mc { color: var(--purple); }
+.days .d.th { color: var(--green); }
+.days .d.sat { color: var(--amber); }
+.week .deliver { margin-top: 10px; font-size: 14.5px; }
+.week .deliver strong { color: var(--amber); }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13.5px; color: var(--text-dim); margin: 1rem 0; }
+.legend b { font-family: var(--mono); }
+
+/* checklists */
+ul.check { list-style: none; padding-left: 0; }
+ul.check li { padding-left: 1.7rem; position: relative; }
+ul.check li::before { content: "☐"; position: absolute; left: 0; color: var(--accent); }
+
+.template {
+  background: #11141c;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  margin: 0 0 1.2rem;
+}
+.code-label.swift { background: #f05138; color: #fff; }
+.code-label.sql { background: #336791; color: #fff; }
+.small { font-size: 14px; color: var(--text-dim); }
+.code-label.sh { background: #4eaa25; color: #fff; }
+.code-label.text { background: #555; color: #fff; }

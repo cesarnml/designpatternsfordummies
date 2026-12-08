@@ -5,29 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ch. 6 — Design in the Large — Design Patterns for Dummies</title>
 <meta name="description" content="A companion to Designing Data-Intensive Applications (2nd ed.): reliability, data models, storage engines, replication, transactions — and where the GoF patterns reappear at scale.">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/archive/v1/styles.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
 </head>
 <body>
 <header class="site">
   <div class="inner">
-    <a class="logo" href="/">DP<span>4</span>D</a>
+    <a class="logo" href="/archive/v1/">DP<span>4</span>D</a>
     <nav class="main">
-      <a href="/">Home</a>
-      <a href="/schedule">Schedule</a>
-      <a href="/foundations">1 · Foundations</a>
-      <a href="/principles">2 · Principles</a>
-      <a href="/creational">3 · Creational</a>
-      <a href="/structural">4 · Structural</a>
-      <a href="/behavioral">5 · Behavioral</a>
-      <a href="/data-intensive" class="active">6 · Data</a>
-      <a href="/projects">7 · Projects</a>
-      <a href="/reference">Reference</a>
+      <a href="/archive/v1/">Home</a>
+      <a href="/archive/v1/schedule">Schedule</a>
+      <a href="/archive/v1/foundations">1 · Foundations</a>
+      <a href="/archive/v1/principles">2 · Principles</a>
+      <a href="/archive/v1/creational">3 · Creational</a>
+      <a href="/archive/v1/structural">4 · Structural</a>
+      <a href="/archive/v1/behavioral">5 · Behavioral</a>
+      <a href="/archive/v1/data-intensive" class="active">6 · Data</a>
+      <a href="/archive/v1/projects">7 · Projects</a>
+      <a href="/archive/v1/reference">Reference</a>
     </nav>
   </div>
 </header>
 
 <main>
+  <div class="callout warn"><div class="title">Archived · v1</div><p>This is the original version of the course (GoF-centred, written for a React developer new to OOP), kept as it was on 2026-12-08. The current course lives at <a href="/">the home page</a>.</p></div>
   <div class="kicker">Chapter 6 · Weeks 18–22</div>
   <h1>Design in the Large</h1>
   <p class="lede">Patterns taught you to design <strong>within</strong> a process: objects, seams, responsibilities. <em>Designing Data-Intensive Applications</em> teaches design <strong>across</strong> processes: what happens when your data outgrows one machine, one copy, one moment in time. This chapter is your reading companion for DDIA (2nd edition) — same two-voice treatment, much bigger objects.</p>
@@ -85,7 +86,7 @@ const flaky = &lt;T&gt;(fn: () =&gt; Promise&lt;T&gt;, failRate = 0.05) =&gt; as
   if (Math.random() &lt; failRate) throw new Error("injected fault");
   return fn();
 };</code></pre>
-  <p>Wire the recorder around <a href="/projects#project-3">Patternboard</a>'s middleware pipeline (a <a href="/behavioral#chain-of-responsibility">Chain of Responsibility</a>, notice), inject 5% faults into its storage layer, and watch what retries do to your p99. That one afternoon teaches more about reliability than any diagram.</p>
+  <p>Wire the recorder around <a href="/archive/v1/projects#project-3">Patternboard</a>'s middleware pipeline (a <a href="/archive/v1/behavioral#chain-of-responsibility">Chain of Responsibility</a>, notice), inject 5% faults into its storage layer, and watch what retries do to your p99. That one afternoon teaches more about reliability than any diagram.</p>
   <div class="callout plain">
     <div class="title">In plain English</div>
     <p>A restaurant isn't judged by its average night — it's judged by the Saturday the fryer broke. <em>Reliability</em> means the kitchen keeps serving when one appliance dies. <em>Scalability</em> means you know exactly what breaks first if twice as many customers walk in (it's not "everything," it's one specific station). <em>Maintainability</em> means a new cook can find the knives. And "on average, food arrives in 20 minutes" comforts nobody who waited an hour — which is why engineers measure the unluckiest 1% of customers, not the average one.</p>
@@ -94,7 +95,7 @@ const flaky = &lt;T&gt;(fn: () =&gt; Promise&lt;T&gt;, failRate = 0.05) =&gt; as
     <div class="title">In your React world</div>
     <p>You've already lived tail latency: a page that fires 15 <code>fetch</code>es feels as slow as its slowest response — that's why waterfalls in the Network tab matter more than any single request. And you've done fault tolerance every time you wrote an error boundary or a retry in a query hook: the component (fault) fails, the app (system) doesn't. DDIA is the same instinct with databases instead of components.</p>
   </div>
-  <div class="callout read"><div class="title">Read along</div><p>DDIA (2nd ed.) ch. 1 (trade-offs) &amp; ch. 2 (nonfunctional requirements — the percentile discussion is the keeper). Site: re-skim <a href="/principles#judgment">Ch. 2's judgment section</a>; the "measure before abstracting" rule scales up unchanged.</p></div>
+  <div class="callout read"><div class="title">Read along</div><p>DDIA (2nd ed.) ch. 1 (trade-offs) &amp; ch. 2 (nonfunctional requirements — the percentile discussion is the keeper). Site: re-skim <a href="/archive/v1/principles#judgment">Ch. 2's judgment section</a>; the "measure before abstracting" rule scales up unchanged.</p></div>
 
   <h2 id="data-models">2. Data models &amp; query languages</h2>
   <div class="pattern-meta"><span class="tag">DDIA ch. 3</span><span class="tag">Week 19</span></div>
@@ -242,29 +243,29 @@ class TinyKV:
   <p>This is why patterns and DDIA belong in one curriculum. A pattern is a shape of responsibility-splitting; distributed systems split the same responsibilities, just across machines instead of objects:</p>
   <table>
     <tr><th>Pattern (in the small)</th><th>At scale, it's called…</th><th>The shared shape</th></tr>
-    <tr><td><a href="/behavioral#observer">Observer</a></td><td>Pub/sub, Kafka topics, webhooks, change data capture</td><td>Producers don't know their consumers; subscribers come and go without the source changing</td></tr>
-    <tr><td><a href="/behavioral#command">Command</a></td><td>Write-ahead logs, replication logs, job queues, event sourcing</td><td>An action reified as data — so it can be queued, replayed, retried, logged, undone</td></tr>
-    <tr><td><a href="/behavioral#memento">Memento</a></td><td>Snapshots, checkpoints, backups, MVCC versions</td><td>Capture state opaquely now; restore it later without exposing internals</td></tr>
-    <tr><td><a href="/structural#proxy">Proxy</a></td><td>Caches, CDNs, reverse proxies, connection poolers (PgBouncer)</td><td>A stand-in with the same interface, adding laziness, caching, or access control</td></tr>
-    <tr><td><a href="/structural#facade">Facade</a></td><td>API gateways, backends-for-frontends</td><td>One simple front door hiding a messy subsystem</td></tr>
-    <tr><td><a href="/structural#adapter">Adapter</a></td><td>Database drivers, Kafka Connect connectors, protocol translators</td><td>Make a foreign interface speak your language without changing either side</td></tr>
-    <tr><td><a href="/behavioral#chain-of-responsibility">Chain of Responsibility</a></td><td>Middleware stacks, service meshes, interceptor pipelines</td><td>A request passes handlers, any of which may act, transform, or short-circuit</td></tr>
-    <tr><td><a href="/behavioral#strategy">Strategy</a></td><td>Pluggable storage engines (MySQL's InnoDB/MyRocks), partitioning schemes, load-balancing policies</td><td>The algorithm is a swappable module behind a stable interface</td></tr>
-    <tr><td><a href="/behavioral#state">State</a></td><td>Raft/Paxos node roles (follower → candidate → leader), connection lifecycles</td><td>Behavior changes wholesale with an explicit mode; transitions are the design</td></tr>
-    <tr><td><a href="/behavioral#iterator">Iterator</a></td><td>Database cursors, pagination tokens, streams</td><td>Traverse a collection too big or too remote to hold at once</td></tr>
-    <tr><td><a href="/structural#flyweight">Flyweight</a></td><td>Dictionary encoding in column stores, string interning, shared buffer pools</td><td>Factor out the shared, immutable part; keep only the varying part per instance</td></tr>
-    <tr><td><a href="/structural#composite">Composite</a></td><td>Query plans (operators containing operators), aggregation pipelines</td><td>Uniform treatment of leaves and containers in a tree</td></tr>
-    <tr><td><a href="/structural#bridge">Bridge</a></td><td>DB-API/JDBC: one query interface × many vendor implementations</td><td>Two independent axes of change, connected but not welded</td></tr>
-    <tr><td><a href="/behavioral#visitor">Visitor</a></td><td>Query optimizers and planners walking expression trees</td><td>Many operations over a stable node hierarchy, without editing the nodes</td></tr>
-    <tr><td><a href="/behavioral#mediator">Mediator</a></td><td>Message brokers, coordination services (ZooKeeper)</td><td>N² chatty peers replaced by a hub everyone talks through</td></tr>
-    <tr><td><a href="/creational#singleton">Singleton</a></td><td>Leader election — "exactly one leader per cluster"</td><td>Exactly-one-instance… and at scale it needs consensus, fencing tokens, and failover, which tells you how hard "exactly one" always was</td></tr>
+    <tr><td><a href="/archive/v1/behavioral#observer">Observer</a></td><td>Pub/sub, Kafka topics, webhooks, change data capture</td><td>Producers don't know their consumers; subscribers come and go without the source changing</td></tr>
+    <tr><td><a href="/archive/v1/behavioral#command">Command</a></td><td>Write-ahead logs, replication logs, job queues, event sourcing</td><td>An action reified as data — so it can be queued, replayed, retried, logged, undone</td></tr>
+    <tr><td><a href="/archive/v1/behavioral#memento">Memento</a></td><td>Snapshots, checkpoints, backups, MVCC versions</td><td>Capture state opaquely now; restore it later without exposing internals</td></tr>
+    <tr><td><a href="/archive/v1/structural#proxy">Proxy</a></td><td>Caches, CDNs, reverse proxies, connection poolers (PgBouncer)</td><td>A stand-in with the same interface, adding laziness, caching, or access control</td></tr>
+    <tr><td><a href="/archive/v1/structural#facade">Facade</a></td><td>API gateways, backends-for-frontends</td><td>One simple front door hiding a messy subsystem</td></tr>
+    <tr><td><a href="/archive/v1/structural#adapter">Adapter</a></td><td>Database drivers, Kafka Connect connectors, protocol translators</td><td>Make a foreign interface speak your language without changing either side</td></tr>
+    <tr><td><a href="/archive/v1/behavioral#chain-of-responsibility">Chain of Responsibility</a></td><td>Middleware stacks, service meshes, interceptor pipelines</td><td>A request passes handlers, any of which may act, transform, or short-circuit</td></tr>
+    <tr><td><a href="/archive/v1/behavioral#strategy">Strategy</a></td><td>Pluggable storage engines (MySQL's InnoDB/MyRocks), partitioning schemes, load-balancing policies</td><td>The algorithm is a swappable module behind a stable interface</td></tr>
+    <tr><td><a href="/archive/v1/behavioral#state">State</a></td><td>Raft/Paxos node roles (follower → candidate → leader), connection lifecycles</td><td>Behavior changes wholesale with an explicit mode; transitions are the design</td></tr>
+    <tr><td><a href="/archive/v1/behavioral#iterator">Iterator</a></td><td>Database cursors, pagination tokens, streams</td><td>Traverse a collection too big or too remote to hold at once</td></tr>
+    <tr><td><a href="/archive/v1/structural#flyweight">Flyweight</a></td><td>Dictionary encoding in column stores, string interning, shared buffer pools</td><td>Factor out the shared, immutable part; keep only the varying part per instance</td></tr>
+    <tr><td><a href="/archive/v1/structural#composite">Composite</a></td><td>Query plans (operators containing operators), aggregation pipelines</td><td>Uniform treatment of leaves and containers in a tree</td></tr>
+    <tr><td><a href="/archive/v1/structural#bridge">Bridge</a></td><td>DB-API/JDBC: one query interface × many vendor implementations</td><td>Two independent axes of change, connected but not welded</td></tr>
+    <tr><td><a href="/archive/v1/behavioral#visitor">Visitor</a></td><td>Query optimizers and planners walking expression trees</td><td>Many operations over a stable node hierarchy, without editing the nodes</td></tr>
+    <tr><td><a href="/archive/v1/behavioral#mediator">Mediator</a></td><td>Message brokers, coordination services (ZooKeeper)</td><td>N² chatty peers replaced by a hub everyone talks through</td></tr>
+    <tr><td><a href="/archive/v1/creational#singleton">Singleton</a></td><td>Leader election — "exactly one leader per cluster"</td><td>Exactly-one-instance… and at scale it needs consensus, fencing tokens, and failover, which tells you how hard "exactly one" always was</td></tr>
   </table>
   <p>Two lessons hide in this table. First, the patterns bought you <strong>reading fluency</strong>: "the coordinator is a mediator; writes are commands appended to a log; followers observe it" is now a sentence, not a paragraph. Second — the deeper one — notice <em>which</em> patterns dominate systems design: Command-as-log, Observer-as-stream, Memento-as-snapshot. Distributed systems lean on <strong>data-shaped, immutable, replayable</strong> patterns, the ones closest to your functional instincts. Your React background isn't baggage on the backend. At scale, it's the house style.</p>
   <div class="callout plain">
     <div class="title">In plain English</div>
     <p>Learn the shapes of good joinery on furniture, and you'll recognize the same joints holding up a timber-framed barn. The joint didn't change — the scale did, and scale adds its own problems (the barn needs cranes and scaffolding; distributed systems need consensus and failover). But someone who knows joints looks at a barn and sees structure, while everyone else sees a big pile of wood.</p>
   </div>
-  <p>The Thursday–Friday exercise from the <a href="/schedule">schedule</a>: extend this table with three rows of your own — from tools you actually use (Redis, Postgres internals, tRPC middleware, React Query's cache, a CI pipeline). Finding these mappings unprompted is the skill this whole chapter was building.</p>
+  <p>The Thursday–Friday exercise from the <a href="/archive/v1/schedule">schedule</a>: extend this table with three rows of your own — from tools you actually use (Redis, Postgres internals, tRPC middleware, React Query's cache, a CI pipeline). Finding these mappings unprompted is the skill this whole chapter was building.</p>
 
   <hr>
   <h2>Chapter checkpoint</h2>
@@ -279,13 +280,13 @@ class TinyKV:
   </ul>
 
   <div class="page-nav">
-    <a href="/behavioral"><span class="dir">Previous</span><br><span class="label">← Ch. 5 — Behavioral</span></a>
-    <a href="/projects"><span class="dir">Next</span><br><span class="label">Ch. 7 — The Project Track →</span></a>
+    <a href="/archive/v1/behavioral"><span class="dir">Previous</span><br><span class="label">← Ch. 5 — Behavioral</span></a>
+    <a href="/archive/v1/projects"><span class="dir">Next</span><br><span class="label">Ch. 7 — The Project Track →</span></a>
   </div>
 </main>
 
 <footer class="site">
-  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+  Design Patterns for Dummies · <a href="/archive/v1/">home</a> · <a href="/archive/v1/reference">reference</a>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>

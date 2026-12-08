@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Design Patterns for Dummies — a 6-month path from React dev to software designer</title>
-<meta name="description" content="A guided 6-month curriculum through Dive Into Design Patterns, Head First Design Patterns, the GoF classic, and Designing Data-Intensive Applications — written for TypeScript developers, with equal support for Python.">
+<title>Design Patterns for Dummies — engineering fundamentals for the agent era</title>
+<meta name="description" content="A 26-week course in software design and architecture for an engineer who directs AI agents: complexity, objects, boundaries, data-intensive systems and reliability — practised on real codebases.">
 <link rel="stylesheet" href="/styles.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
 </head>
@@ -15,13 +15,14 @@
     <nav class="main">
       <a href="/" class="active">Home</a>
       <a href="/schedule">Schedule</a>
-      <a href="/foundations">1 · Foundations</a>
-      <a href="/principles">2 · Principles</a>
-      <a href="/creational">3 · Creational</a>
-      <a href="/structural">4 · Structural</a>
-      <a href="/behavioral">5 · Behavioral</a>
-      <a href="/data-intensive">6 · Data</a>
-      <a href="/projects">7 · Projects</a>
+      <a href="/toolkit">Toolkit</a>
+      <a href="/complexity">1 · Complexity</a>
+      <a href="/objects">2 · Objects</a>
+      <a href="/architecture">3 · Architecture</a>
+      <a href="/data">4 · Data</a>
+      <a href="/reliability">5 · Reliability</a>
+      <a href="/tracks">6 · Tracks</a>
+      <a href="/patterns">Patterns</a>
       <a href="/reference">Reference</a>
     </nav>
   </div>
@@ -29,65 +30,94 @@
 
 <main>
   <div class="hero">
-    <div class="kicker">A six-month study companion</div>
-    <h1>Design Patterns for&nbsp;Dummies</h1>
-    <p class="lede">A guided path from <strong>React/functional frontend developer</strong> to someone who designs maintainable, extensible, testable software on purpose — in TypeScript <em>and</em> Python.</p>
+    <div class="kicker">A 26-week course · v2</div>
+    <h1>Engineering fundamentals for the agent&nbsp;era</h1>
+    <p class="lede">Agents write most of the code now. Your job is to <strong>design systems that serve the business, steer agents toward them, and reject what doesn't belong</strong>. This course builds the vocabulary, the theory and the taste to do that, practised on your own codebases, not toy projects.</p>
+    <div class="pill-row">
+      <span class="tag">26 weeks</span>
+      <span class="tag">6 days/week</span>
+      <span class="tag">25–30 h/week</span>
+      <span class="tag">MediaClaw · Thai app · Codogotchi · Son of Anton</span>
+    </div>
   </div>
 
-  <h2>What this site is</h2>
-  <p>This is a <strong>reading companion and curriculum</strong>, meant to be read start-to-finish as one cohesive book, alongside four real books:</p>
-  <table>
-    <tr><th>Book</th><th>Role in this curriculum</th></tr>
-    <tr><td><a href="https://refactoring.guru/design-patterns/book">Dive Into Design Patterns</a> (Shvets)</td><td><strong>Your primary text.</strong> Modern, visual, honest about trade-offs. We follow its structure closely.</td></tr>
-    <tr><td><em>Head First Design Patterns</em>, 2nd ed. (Freeman &amp; Robson)</td><td><strong>Your intuition builder.</strong> Read its chapter on a pattern <em>before</em> the formal treatment. It's in Java — this site translates every idea to TypeScript and Python.</td></tr>
-    <tr><td><em>Design Patterns: Elements of Reusable Object-Oriented Software</em> (Gamma, Helm, Johnson, Vlissides — "the GoF book")</td><td><strong>Your reference text.</strong> Dense and dated but canonical. Read Chapter 1 early; use the catalog entries as reference, not bedtime reading.</td></tr>
-    <tr><td><a href="https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/"><em>Designing Data-Intensive Applications</em></a>, 2nd ed. (Kleppmann &amp; Riccomini)</td><td><strong>Your zoom-out.</strong> After patterns (design in the small), DDIA teaches design in the large: reliability, data models, replication. Weeks 21–24.</td></tr>
-  </table>
-
-  <h2>Who it's written for</h2>
-  <p>Someone exactly like you: a TypeScript developer who lives in React and functional patterns — components, hooks, immutability, <code>map</code>/<code>filter</code>/<code>reduce</code> — with only tangential backend experience. You don't need OOP background; <a href="/foundations">Chapter 1</a> builds the object-oriented mental model from things you already know (a class is a closure you can inspect; an interface is a Props type for behavior; a Strategy is a callback with a contract).</p>
-  <p>Every pattern and principle gets <strong>two treatments</strong>:</p>
+  <h2>The premise</h2>
+  <p>Nobody types most of the code by hand anymore. That doesn't make engineering easier. It moves the difficulty. An agent will happily produce a factory for one product, a plugin system nobody asked for, or a 14,000-line closure, and it will do it fluently, with tests. The scarce skill is no longer producing code. It's <strong>judging structure</strong>:</p>
   <ul>
-    <li><strong>The technical version</strong> — precise vocabulary, UML-ish structure, idiomatic TypeScript and Python implementations.</li>
-    <li><strong>The plain-English version</strong> — a green box after each section that re-explains the core idea, motivation, and trade-off as if to a smart friend who doesn't code.</li>
+    <li><strong>Vocabulary.</strong> Naming a structure, a smell or a trade-off in one word ("that's an anti-corruption layer", "that's shotgun surgery", "that's head-of-line blocking") so that a design conversation with an agent is precise instead of vague.</li>
+    <li><strong>Taste in both directions.</strong> Catching structure that is <em>premature</em> (YAGNI violations, speculative generality, option sprawl) <em>and</em> structure that is <em>overdue</em> (a product that grew several domains but still lives in one module).</li>
+    <li><strong>Evolutionary judgment.</strong> Your products grow from usage, not from a spec. The core question is never "what should I design up front?" but <strong>"this feature just arrived — is now the moment to redraw a boundary?"</strong></li>
   </ul>
   <div class="callout plain">
     <div class="title">In plain English</div>
-    <p>Boxes like this one appear after every technical section. If you ever finish a section and can't explain it at a dinner table, the green box is the fallback. If the green box <em>still</em> doesn't land, slow down — that's the signal to re-read, not push forward.</p>
-  </div>
-  <div class="callout react">
-    <div class="title">In your React world</div>
-    <p>Purple boxes connect each idea to something you've already used. You've been consuming design patterns for years — React context is Observer + Singleton-ish scoping, higher-order components are Decorators, <code>children</code> composition is Composite. Naming what you already know is half this course.</p>
+    <p>Imagine you're the architect on a building site where the crew is fast, tireless and very literal. They'll build whatever you sketch, and they'll add an extra staircase if you seem unsure. Your value isn't laying bricks any more. It's knowing where the load-bearing walls go, saying "no staircase there", and noticing early when the house has quietly become three houses glued together.</p>
   </div>
 
-  <h2>How to use it</h2>
-  <ol>
-    <li><strong>Follow the <a href="/schedule">schedule</a>.</strong> It assumes 3–4 hours/day, 5 days/week, for 26 weeks, and interleaves this site's chapters with book chapters and hands-on project work. Roughly: ⅓ reading, ⅓ coding along, ⅓ project work.</li>
-    <li><strong>Read this site linearly.</strong> Chapters build on each other. Patterns reference principles; the data-intensive chapter references patterns.</li>
-    <li><strong>Type every example twice</strong> — once in TypeScript, once in Python. The point of doing both is to see which parts of a pattern are <em>the idea</em> and which parts are just language ceremony.</li>
-    <li><strong>Build the <a href="/projects">projects</a>.</strong> Patterns learned without a codebase to hurt you are trivia. The project track gives you a growing codebase where each pattern solves a pain you've personally felt.</li>
-    <li><strong>Use the <a href="/reference">reference</a></strong> for the glossary, the pattern cheat sheet (intent, pros, cons, when-to-use for all 23 patterns), and the further-reading list.</li>
-  </ol>
+  <h2>What you already know (and why this course starts there)</h2>
+  <p>A large part of this course is <strong>naming what you already do</strong>. Your repos contain techniques that many engineers with ten years' experience can't name:</p>
+  <table>
+    <tr><th>In your code</th><th>What the literature calls it</th><th>Chapter</th></tr>
+    <tr><td>Codogotchi phase 18: pure <code>derive</code>, mechanical <code>diff</code>, effect-only <code>apply</code></td><td>Functional core, imperative shell; a reconciliation loop</td><td><a href="/objects#functional-core">2</a></td></tr>
+    <tr><td>Old and new pipelines run side by side, compared every tick, then cut over with a rollback flag</td><td>Parallel run (dark launch)</td><td><a href="/reliability#parallel-run">5</a></td></tr>
+    <tr><td>MediaClaw's TMDB → TheTVDB move in batches 3a/3b/3c behind <code>provider.ts</code></td><td>Branch by abstraction; an anti-corruption layer</td><td><a href="/architecture#acl">3</a></td></tr>
+    <tr><td><code>schema_version</code>: accept older-or-equal, refuse newer</td><td>Forward/backward compatibility; tolerant reader</td><td><a href="/data#evolution">4</a></td></tr>
+    <tr><td><code>request-priority.ts</code>: a user request stuck behind 47 background calls</td><td>Head-of-line blocking; starvation-free priority queueing</td><td><a href="/reliability#queues">5</a></td></tr>
+    <tr><td><code>grab-submission-lock.ts</code>: two paths both check "already queued?"</td><td>The check-then-act race (lost update / write skew)</td><td><a href="/data#transactions">4</a></td></tr>
+    <tr><td>"Grill-me decisions locked"</td><td>Architecture Decision Records</td><td><a href="/toolkit#adr">Toolkit</a></td></tr>
+  </table>
+  <p>You found these by solving real problems. The course gives them names, the trade-offs the literature predicts, and their failure modes, so you can defend them, spot them in an agent's proposal, and know when <em>not</em> to use them.</p>
+
+  <h2>How the course works</h2>
+  <p>Every week runs the same four-part loop. The loop, not any single reading, is what builds judgment:</p>
+  <table>
+    <tr><th>Block</th><th>≈ h/week</th><th>What you do</th></tr>
+    <tr><td><strong>Name it</strong></td><td>10</td><td>Book chapters plus 2–4 essays or talks. A five-line summary of each, in your own words, goes into your glossary.</td></tr>
+    <tr><td><strong>Find it</strong></td><td>2</td><td>A <a href="/toolkit#field-note">field note</a>: find the week's concept in MediaClaw or a Codogotchi/Son of Anton retro. Give it its canonical name, the predicted trade-off, and say whether you'd decide the same way again.</td></tr>
+    <tr><td><strong>Build it</strong></td><td>14</td><td>Labs on <a href="/tracks#mediaclaw">MediaClaw</a> (brownfield) and the <a href="/tracks#thai">Thai app</a> (greenfield). You write the design note; an agent implements through Son of Anton's gates; you review against the week's checklist.</td></tr>
+    <tr><td><strong>Cut it</strong></td><td>2</td><td>Update the <a href="/toolkit#ledger">abstraction ledger</a> and log every agent proposal you rejected, with the reason.</td></tr>
+  </table>
+  <p>The weekly rhythm: <strong>Mon/Thu</strong> MediaClaw · <strong>Tue/Fri</strong> Thai app · <strong>Wed</strong> deep reading, hand-built mechanisms and archive case studies · <strong>Sat</strong> field note, ledger, journal and catch-up · one day off. Each day opens with about 1.5 hours of reading.</p>
+  <div class="callout warn" id="hand-coding">
+    <div class="title">The hand-coding rule</div>
+    <p>Agents implement, with one exception: a handful of mechanisms, marked <span class="tag hand">✋ by hand</span>, that you build yourself. They are the ones where having built one is what lets you smell a wrong proposal: a tone-rule engine, a log-structured key-value store, a replicated log. Everything else, you design and review.</p>
+  </div>
 
   <h2>The chapters</h2>
   <div class="card-grid">
-    <a class="card" href="/schedule"><span class="num">PLAN</span><h3>The 26-Week Schedule</h3><p>Day-by-day pacing across all four books, this site, and three mini-projects plus a capstone.</p></a>
-    <a class="card" href="/foundations"><span class="num">CH 1</span><h3>Foundations: OOP for React Developers</h3><p>Objects, classes, interfaces, and polymorphism — mapped from hooks, closures, and props. TS and Python side by side.</p></a>
-    <a class="card" href="/principles"><span class="num">CH 2</span><h3>Design Principles</h3><p>The four pillars, encapsulate-what-varies, composition over inheritance, SOLID, and just enough UML to read the books.</p></a>
-    <a class="card" href="/creational"><span class="num">CH 3</span><h3>Creational Patterns</h3><p>Factory Method, Abstract Factory, Builder, Prototype, Singleton — controlling how objects come into existence.</p></a>
-    <a class="card" href="/structural"><span class="num">CH 4</span><h3>Structural Patterns</h3><p>Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy — composing objects into larger structures.</p></a>
-    <a class="card" href="/behavioral"><span class="num">CH 5</span><h3>Behavioral Patterns</h3><p>Strategy, Observer, Command, State, and six more — how objects communicate and share responsibility.</p></a>
-    <a class="card" href="/data-intensive"><span class="num">CH 6</span><h3>Design in the Large</h3><p>A DDIA companion: reliability, data models, storage, replication — and where the small patterns reappear at scale.</p></a>
-    <a class="card" href="/projects"><span class="num">CH 7</span><h3>The Project Track</h3><p>Three mini-projects and a capstone that force every pattern out of theory and into working code.</p></a>
-    <a class="card" href="/reference"><span class="num">REF</span><h3>Reference</h3><p>Glossary, all-pattern cheat sheet with pros/cons, principles summary, and the further-reading shelf.</p></a>
+    <a class="card" href="/schedule"><span class="num">PLAN</span><h3>The 26-Week Schedule</h3><p>Day by day, six days a week: readings, MediaClaw labs, Thai app labs, deliverables.</p></a>
+    <a class="card" href="/toolkit"><span class="num">TOOLS</span><h3>The Toolkit</h3><p>Abstraction ledger, pay-now vs. defer, volatility check, agent review checklist, ADR and field-note templates.</p></a>
+    <a class="card" href="/complexity"><span class="num">PHASE 1 · WK 1–3</span><h3>Complexity &amp; Evolution</h3><p>What makes code expensive to change, YAGNI done right, and how real systems grow.</p></a>
+    <a class="card" href="/objects"><span class="num">PHASE 2 · WK 4–8</span><h3>Objects, Tests &amp; Patterns</h3><p>POODR-grade OOP judgment, smells and refactoring, test design, and patterns as vocabulary.</p></a>
+    <a class="card" href="/architecture"><span class="num">PHASE 3 · WK 9–12</span><h3>Architecture &amp; Domains</h3><p>Ports and adapters, bounded contexts, the TMDB case study, modular monoliths, ADRs, fitness functions.</p></a>
+    <a class="card" href="/data"><span class="num">PHASE 4 · WK 13–19</span><h3>Data-Intensive Design</h3><p>A companion to all fourteen chapters of DDIA 2e, with MediaClaw as the lab.</p></a>
+    <a class="card" href="/reliability"><span class="num">PHASE 5 · WK 20–23</span><h3>Reliability &amp; Safe Change</h3><p>Timeouts, retries, queues, SLOs, parallel runs, feature flags and threat modelling.</p></a>
+    <a class="card" href="/tracks"><span class="num">PHASE 6 · WK 24–26</span><h3>The Tracks &amp; Capstone</h3><p>MediaClaw, the Thai app, the archive case studies, and the capstone.</p></a>
+    <a class="card" href="/patterns"><span class="num">CATALOG</span><h3>Pattern Recognition</h3><p>All 23 GoF patterns plus the architecture patterns, as recognition cards with over-engineering warnings.</p></a>
+    <a class="card" href="/reference"><span class="num">REF</span><h3>Reference</h3><p>Glossary, the books, and the essays shelf that every 10-year engineer half-remembers.</p></a>
   </div>
 
-  <h2>Why patterns, and why now</h2>
-  <p>Frontend work trained you to think in <em>data flow</em>: state in, UI out. That instinct is genuinely valuable — don't lose it. But as you move toward backend systems, long-lived services, and libraries other people depend on, a second skill becomes necessary: designing <em>the seams</em> — the places where code is meant to change, be extended, or be swapped without rewriting everything around it. Design patterns are a catalog of battle-tested seams, plus a shared vocabulary ("just make it a Strategy") that compresses hours of design discussion into a sentence.</p>
-  <div class="callout plain">
-    <div class="title">In plain English</div>
-    <p>A design pattern is a named, reusable answer to a problem that comes up constantly when building software — like standard joinery in carpentry. You could invent your own way to attach a table leg every time, but "mortise and tenon" exists, has known strengths and weaknesses, and every carpenter knows what you mean. This course teaches you the joinery of software, when to use each joint, and — just as important — when a simple nail is fine.</p>
-  </div>
+  <h2>The books</h2>
+  <table>
+    <tr><th>Book</th><th>Phase</th><th>Role</th></tr>
+    <tr><td>Ousterhout, <em>A Philosophy of Software Design</em> (2e)</td><td>1</td><td>The theory of complexity. The best vocabulary for critiquing agent output.</td></tr>
+    <tr><td>Metz, <em>Practical Object-Oriented Design</em> (POODR, 2e)</td><td>2</td><td>Required. How to <em>judge</em> object designs; builds on <em>99 Bottles</em>, which you've finished.</td></tr>
+    <tr><td>Fowler, <em>Refactoring</em> (2e)</td><td>2</td><td>The smell catalog: the language of code review.</td></tr>
+    <tr><td>Shvets, <em>Dive Into Design Patterns</em></td><td>2</td><td>Patterns for recognition, then reference.</td></tr>
+    <tr><td>Percival &amp; Gregory, <em>Architecture Patterns with Python</em> (free online)</td><td>3</td><td>Hexagonal architecture, repository, unit of work, events: hands-on.</td></tr>
+    <tr><td>Khononov, <em>Learning Domain-Driven Design</em></td><td>3</td><td>Bounded contexts and evolving design decisions.</td></tr>
+    <tr><td>Richards &amp; Ford, <em>Fundamentals of Software Architecture</em> (2e)</td><td>3</td><td>Architecture characteristics, styles, ADRs, fitness functions.</td></tr>
+    <tr><td>Kleppmann &amp; Riccomini, <em>Designing Data-Intensive Applications</em> (2e)</td><td>4</td><td>All fourteen chapters.</td></tr>
+    <tr><td>Nygard, <em>Release It!</em> (2e)</td><td>5</td><td>How production systems fail, and the stability patterns.</td></tr>
+  </table>
+  <p class="small">Plus about 50 essays and talks, scheduled week by week and collected on the <a href="/reference#essays">reference page</a>. The <a href="/archive/v1/">original v1 course</a> (GoF-centred) is archived for its detailed pattern walkthroughs.</p>
+
+  <h2>What "done" looks like</h2>
+  <ul>
+    <li>You can read an agent's design proposal and say, in the literature's words, what it is, what it costs, and whether it's premature, right on time, or overdue.</li>
+    <li>MediaClaw has a context map, a modular-monolith plan with at least one extraction landed, real ADRs, and sensors for the failures it hasn't had yet.</li>
+    <li>A Thai app is in users' hands, designed on purpose from day one.</li>
+    <li>Your abstraction ledger from week 26 visibly disagrees with your week-3 ledger, and you can explain every difference.</li>
+  </ul>
 
   <div class="page-nav">
     <span></span>
@@ -96,7 +126,7 @@
 </main>
 
 <footer class="site">
-  Design Patterns for Dummies · a study companion to <a href="https://refactoring.guru/design-patterns/book">Dive Into Design Patterns</a>, Head First Design Patterns, the GoF classic, and DDIA · not affiliated with any of the above
+  Design Patterns for Dummies · v2 · a study companion to the books above, not affiliated with any of them · <a href="/archive/v1/">v1 archive</a>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 3 — Architecture &amp; Domains — Design Patterns for Dummies</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/toolkit">Toolkit</a>
+      <a href="/complexity">1 · Complexity</a>
+      <a href="/objects">2 · Objects</a>
+      <a href="/architecture" class="active">3 · Architecture</a>
+      <a href="/data">4 · Data</a>
+      <a href="/reliability">5 · Reliability</a>
+      <a href="/tracks">6 · Tracks</a>
+      <a href="/patterns">Patterns</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Phase 3 · Weeks 9–12</div>
+  <h1>Architecture, Domains &amp; Boundaries</h1>
+  <p class="lede">Where boundaries go, and when to draw them. Ports and adapters, bounded contexts, anti-corruption layers, architecture characteristics and styles, fitness functions. The flagship case study is MediaClaw's move from TMDB to TheTVDB, forced by a license fee rather than a technical problem.</p>
+
+  <div class="toc">
+    <div class="title">In this chapter</div>
+    <ol>
+      <li><a href="#hexagonal">Ports and adapters</a></li>
+      <li><a href="#layers">The application-architecture patterns</a></li>
+      <li><a href="#ddd">Domains and subdomains</a></li>
+      <li><a href="#contexts">Bounded contexts and context maps</a></li>
+      <li><a href="#acl">Case study: TMDB → TheTVDB</a></li>
+      <li><a href="#branch-by-abstraction">Branch by abstraction</a></li>
+      <li><a href="#volatility">Volatility, Hyrum and Conway</a></li>
+      <li><a href="#characteristics">Architecture characteristics</a></li>
+      <li><a href="#styles">Architecture styles</a></li>
+      <li><a href="#fitness">Fitness functions</a></li>
+      <li><a href="#lab">Lab: carving <code>api.ts</code></a></li>
+      <li><a href="#checkpoint">Checkpoint</a></li>
+    </ol>
+  </div>
+
+  <div class="callout read">
+    <div class="title">Read along</div>
+    <p><em>Architecture Patterns with Python</em> (Percival &amp; Gregory; free at cosmicpython.com) ch. 1–7 · Khononov, <em>Learning Domain-Driven Design</em> ch. 1–4 and 11 · Evans, <em>Domain-Driven Design</em> ch. 14 (or Khononov's anti-corruption layer material) · Richards &amp; Ford, <em>Fundamentals of Software Architecture</em> 2e (characteristics, modularity, styles, ADRs, fitness functions) · Cockburn <em>Hexagonal Architecture</em> · Fowler <em>BranchByAbstraction</em>, <em>MonolithFirst</em>, <em>Microservice Premium</em> · King <em>Parse, Don't Validate</em>.</p>
+  </div>
+
+  <h2 id="hexagonal">1. Ports and adapters</h2>
+  <p>Alistair Cockburn's <em>Hexagonal Architecture</em> (2005) is one idea: <strong>the application's core shouldn't know what's outside it.</strong> The core defines <strong>ports</strong> (interfaces in its own language) and the outside world connects through <strong>adapters</strong> that translate.</p>
+  <ul>
+    <li><strong>Driving (primary) ports</strong>: how the world asks the app to do things. HTTP routes, a CLI, a SwiftUI view, a test.</li>
+    <li><strong>Driven (secondary) ports</strong>: what the app needs from the world. A metadata provider, a downloader, a clock, storage.</li>
+  </ul>
+  <p>Its relatives say the same thing with different diagrams: <strong>Onion Architecture</strong> and Robert Martin's <strong>Clean Architecture</strong>, whose single rule is the <em>dependency rule</em>: source-code dependencies point only inward, toward policy. What all three buy you: the core is testable without infrastructure, and infrastructure is replaceable without touching the core.</p>
+  <div class="code-label text">Text sketch: MediaClaw as a hexagon</div>
+<pre><code class="language-text">          driving side                                driven side
+   ┌──────────────────────┐                 ┌─────────────────────────────┐
+   │ HTTP API (web app)   │──┐           ┌──│ MetadataProvider ← TheTVDB, │
+   │ CLI (media-claw ...) │──┤  ┌──────┐ │  │                    TMDB     │
+   │ Scheduler (cycles)   │──┼─▶│ CORE │─┼──│ Downloader ← Transmission   │
+   │ Tests                │──┘  │ match│ │  │ Library ← Plex (Jellyfin?)  │
+   └──────────────────────┘     │ stall│ ├──│ FeedSource ← RSS, EZTV, YTS │
+                                │ ident│ │  │ Store ← SQLite              │
+                                └──────┘ └──│ Clock                       │
+                                            └─────────────────────────────┘</code></pre>
+  <div class="callout agent">
+    <div class="title">When an agent proposes…</div>
+    <p>…"full Clean Architecture" with entities, use-case interactors, presenters, gateways and DTOs for a small feature: that's the shape without the force. Ports earn their place at <strong>volatile or slow</strong> boundaries (vendors, I/O, UI frameworks). Inside the core, plain functions and types are fine. Cosmic Python's own epilogue makes this point: apply the patterns where the complexity is.</p>
+  </div>
+
+  <h2 id="layers">2. The application-architecture patterns</h2>
+  <p>Cosmic Python builds these one chapter at a time, each in response to a pain. You'll recognise several in MediaClaw under other names.</p>
+  <table>
+    <tr><th>Pattern</th><th>What it is</th><th>Force it answers</th><th>In your world</th></tr>
+    <tr><td><strong>Domain model</strong></td><td>Business rules as plain objects/functions with no infrastructure</td><td>Rules tangled with SQL and HTTP</td><td>Thai domain package; MediaClaw matching</td></tr>
+    <tr><td><strong>Repository</strong></td><td>A collection-like interface over storage: <code>add</code>, <code>get</code>, query by meaning</td><td>Domain code writing SQL; untestable without a DB</td><td>MediaClaw's many <code>*Store</code> classes; <code>repository.ts</code></td></tr>
+    <tr><td><strong>Service layer</strong></td><td>Use-case functions orchestrating domain + repositories</td><td>Use-case logic duplicated across HTTP, CLI and jobs</td><td>Route handlers that also run from the CLI or scheduler</td></tr>
+    <tr><td><strong>Unit of work</strong></td><td>One atomic transaction boundary around a use case</td><td>Partial writes; transactions opened ad hoc</td><td>SQLite transactions around a grab</td></tr>
+    <tr><td><strong>Aggregate</strong></td><td>A cluster of objects changed together, with one root enforcing invariants; the consistency boundary</td><td>Invariants enforced in some code paths but not others</td><td>A tracked show and its episodes?</td></tr>
+    <tr><td><strong>Domain events / message bus</strong></td><td>Facts the domain emits ("DownloadCompleted"), handled elsewhere</td><td>Side effects piling into one function</td><td><code>onDownloadsCompleted</code>, <code>onAlbumDownloadDone</code> callbacks</td></tr>
+  </table>
+  <p>And the edge discipline from Alexis King, <strong>parse, don't validate</strong>: convert untrusted input into precise types <em>once</em>, at the boundary, so the inside never re-checks. A validated value proves its validity by its type; a validated-but-still-a-string value has to be re-validated everywhere. Yaron Minsky's companion maxim: <strong>make illegal states unrepresentable</strong>.</p>
+
+  <h2 id="ddd">3. Domains and subdomains</h2>
+  <p>Domain-Driven Design's strategic half (Khononov's part I) is about carving a business into pieces <em>before</em> carving code:</p>
+  <table>
+    <tr><th>Subdomain</th><th>Definition</th><th>Investment</th><th>MediaClaw (draft)</th></tr>
+    <tr><td><strong>Core</strong></td><td>What makes the product different and valuable</td><td>Your best design effort; build in-house</td><td>Release matching, tracked-show identity, the stall rule, Plex-gap reconciliation</td></tr>
+    <tr><td><strong>Supporting</strong></td><td>Necessary, product-specific, but not a differentiator</td><td>Build simply; good-enough design</td><td>Feeds, settings, setup flow, Discovery browsing</td></tr>
+    <tr><td><strong>Generic</strong></td><td>Solved problems everyone has</td><td>Buy or adopt; don't innovate</td><td>Auth, licensing/payments, metadata (TheTVDB), torrenting (Transmission)</td></tr>
+  </table>
+  <p>The classification tells you where design effort pays. Over-engineering a generic subdomain (a hand-built auth system) is waste; under-designing the core (matching rules smeared across route handlers) is where competitors catch up. The <strong>ubiquitous language</strong> is the vocabulary a domain uses consistently in conversation, docs and code. When the code's words drift from the product's words, translation costs pile up.</p>
+
+  <h2 id="contexts">4. Bounded contexts and context maps</h2>
+  <p>A <strong>bounded context</strong> is a boundary inside which a model and its language are consistent. The same word can legitimately mean different things in different contexts: "track" in music vs. "tracked show" in TV; "download" in the downloader vs. in the podcast player. Forcing one model across all of them produces a bloated, contradictory model. Separating them lets each stay simple.</p>
+  <p>Contexts integrate through named relationships (Khononov ch. 4):</p>
+  <table>
+    <tr><th>Relationship</th><th>Meaning</th></tr>
+    <tr><td>Partnership</td><td>Two contexts coordinate changes closely (fine when one person owns both)</td></tr>
+    <tr><td>Shared kernel</td><td>A small, deliberately shared model (e.g. identity types)</td></tr>
+    <tr><td>Customer–supplier</td><td>Downstream needs drive upstream's priorities</td></tr>
+    <tr><td><strong>Conformist</strong></td><td>Downstream simply adopts upstream's model (what MediaClaw originally did with TMDB)</td></tr>
+    <tr><td><strong>Anti-corruption layer</strong></td><td>Downstream translates upstream's model into its own (what <code>provider.ts</code> does now)</td></tr>
+    <tr><td>Open-host service / published language</td><td>Upstream offers a stable, documented protocol for many consumers (Codogotchi's <code>state.d/</code> contract)</td></tr>
+    <tr><td>Separate ways</td><td>No integration; duplicate instead</td></tr>
+  </table>
+  <h3 id="context-map">A first context map for MediaClaw</h3>
+<pre><code class="language-text">   ┌────────────┐   ┌────────────┐   ┌────────────┐   ┌────────────┐
+   │   Feeds    │──▶│  Matching  │──▶│ Downloads  │──▶│  Library   │◀── Plex (ACL?)
+   │ RSS, EZTV  │   │  (core)    │   │ Transmission│   │ Plex-truth │
+   └────────────┘   └─────▲──────┘   └────────────┘   └─────▲──────┘
+                          │                                  │
+                    ┌─────┴──────┐                     ┌─────┴──────┐
+                    │  Metadata  │◀── TheTVDB, TMDB    │  Discovery │
+                    │ (ACL: provider.ts)               │  calendars │
+                    └────────────┘                     └────────────┘
+   ┌────────────┐   ┌────────────┐   ┌────────────┐
+   │   Music    │   │  Podcasts  │   │ Setup/License│   (separate ways? partnership?)
+   └────────────┘   └────────────┘   └────────────┘</code></pre>
+  <p>This is a <em>draft for you to argue with</em> in week 10, not an answer. The interesting questions are on the arrows: which ones are conformist today and should be ACLs, and which contexts (music, podcasts) barely integrate with the TV/movies core at all. Those are the cheapest to carve out of <code>api.ts</code> first.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A hospital has one building but many departments, and "patient record" means something slightly different in each: billing cares about insurance, radiology cares about scans. If every department had to use one giant form with every field, nobody could change anything. Bounded contexts are departments with their own forms, plus agreed handoff sheets between them.</p>
+  </div>
+
+  <h2 id="acl">5. Case study: TMDB → TheTVDB</h2>
+  <p><strong>What happened.</strong> MediaClaw started with TMDB as its primary librarian: exploration, media assignment and identity all depended on it. As the product matured, TMDB's commercial license turned out to be onerous for a product without revenue. TheTVDB's terms (recorded in MediaClaw's own <code>providers</code> table as free under a revenue threshold, with attribution) fit. So in October 2026 MediaClaw moved: shows run on TheTVDB alone, and TMDB became an optional bring-your-own-key enrichment.</p>
+  <p><strong>How it was built</strong> (from <code>src/metadata/</code> and the 2026-10-10/11 commits):</p>
+  <table>
+    <tr><th>In the code</th><th>Name in the literature</th></tr>
+    <tr><td><code>provider.ts</code>: "The seam between MediaClaw and whoever supplies show and movie facts… Results are in our own shape, so nothing above this file reads a provider's JSON."</td><td><strong>Port + adapters</strong>, and more precisely an <strong>anti-corruption layer</strong>: it stops the vendor's <em>model</em> from leaking in, not just its function signatures</td></tr>
+    <tr><td>Batches 3a → 3b → 3c</td><td><strong>Branch by abstraction</strong> (next section)</td></tr>
+    <tr><td><code>tmdb-rating.ts</code>: TMDB adds a rating if a key is present; "Failures only cost the rating."</td><td><strong>Graceful degradation</strong>; optional capability layered on top</td></tr>
+    <tr><td><code>link-repair.ts</code>: accept a replacement TheTVDB id only if its record carries the same IMDb or TMDB id; "A name alone never decides."</td><td><strong>Entity resolution</strong> / identity reconciliation across systems</td></tr>
+    <tr><td><code>LINK_SOURCE</code> ranking: user &gt; Plex GUID &gt; cross-reference &gt; title search…; a background job can never overwrite a user's choice</td><td><strong>Provenance</strong>, with precedence by source</td></tr>
+    <tr><td>Repair passes keyed to a cutoff timestamp that "self-extinguish"</td><td>Idempotent data migrations</td></tr>
+  </table>
+  <h3>The lesson: YAGNI about code, not about data</h3>
+  <p>This case sits exactly on the tension between YAGNI and foresight. YAGNI says: with one provider, don't build a provider interface. That's correct, and batch 3a proves adding the interface later was cheap. Parnas says: hide the decisions most likely to change. "Which metadata vendor" turned out to be one. The resolution is that <strong>both are right about different layers</strong>:</p>
+  <ul>
+    <li>The <em>code</em> seam could wait. It cost one batch to add.</li>
+    <li>The <em>data and identity</em> coupling couldn't wait without cost: stored ids, cached shapes and matching logic that treated TMDB's model as MediaClaw's own. That's what made the migration expensive: link repair, cache invalidation, migrations.</li>
+  </ul>
+  <p>The habit to extract: <strong>own your identifiers from day one, store vendor ids as links, and translate vendor shapes at one edge.</strong> That's nearly free up front and saves the expensive part later. The interface itself can wait for the second provider. See <a href="/toolkit#pay-now">pay now vs. defer</a>.</p>
+  <div class="callout repo">
+    <div class="title">And it proves the course's premise</div>
+    <p>The force that redesigned MediaClaw's core was a <strong>license fee</strong>. Architecture serves business constraints; "cost" and "licensing" belong on the list of architecture characteristics alongside latency and reliability. Foresight about a business force (vendor terms) would have paid more than foresight about any technical force.</p>
+  </div>
+
+  <h2 id="branch-by-abstraction">6. Branch by abstraction</h2>
+  <p>A technique (coined by Paul Hammant, written up by Fowler) for replacing a component while the system keeps shipping, without a long-lived branch:</p>
+  <ol>
+    <li>Introduce an abstraction in front of the component, with the old implementation as its only implementation. <em>(MediaClaw batch 3a.)</em></li>
+    <li>Move all callers onto the abstraction.</li>
+    <li>Build the new implementation behind the same abstraction; switch over, possibly gradually or behind a flag. <em>(Batch 3b: TheTVDB added, <code>provider_priority</code> flipped.)</em></li>
+    <li>Remove the old implementation, and the abstraction too if it's no longer earning its keep. <em>(Batch 3c: TheTVDB alone; TMDB optional.)</em></li>
+  </ol>
+  <p>Compare the <strong>strangler fig</strong> (Fowler): grow a new system around an old one, routing traffic piece by piece until the old one can be removed. Strangler works at the level of whole features or endpoints; branch by abstraction works at the level of a component inside the code. Your Codogotchi phase-18 plan explicitly <em>rejected</em> strangler-style peeling because "the pipeline's danger is interleaving". That's an excellent trade-off argument, and it chose a <a href="/reliability#parallel-run">parallel run</a> instead.</p>
+
+  <h2 id="volatility">7. Volatility, Hyrum and Conway</h2>
+  <p><strong>Volatility-based decomposition</strong> (Löwy, <em>Righting Software</em>) is Parnas updated: decompose by <em>what is likely to change</em>, not by function. Encapsulate each volatility (vendor, storage, notification channel, pricing rules) behind a boundary. The <a href="/toolkit#volatility">volatility check</a> is the two-minute version.</p>
+  <p><strong>Hyrum's Law</strong>: <em>with a sufficient number of users of an API, all observable behaviours of your system will be depended on by somebody</em>, documented or not. The more consumers a contract has, the more of it is frozen. Codogotchi's removal of <code>codogotchi config set pet</code> was a breaking change for exactly this reason. Public contracts are pay-now items.</p>
+  <p><strong>Conway's Law</strong> (Mel Conway, 1968): <em>organisations design systems that mirror their own communication structure.</em> With one human and several agents, your "organisation" is you plus your agents' context windows. A module too big for an agent's context to hold safely is a structural problem, in the same way a module owned by three teams is. That is one more argument for bounded contexts sized to fit a prompt.</p>
+
+  <h2 id="characteristics">8. Architecture characteristics</h2>
+  <p><em>Fundamentals of Software Architecture</em> opens with two laws: <strong>everything in software architecture is a trade-off</strong>, and <strong>why is more important than how</strong>. Architecture characteristics (the "-ilities") are the qualities a system must have that aren't features: performance, scalability, availability, reliability, testability, deployability, security, maintainability, and, often forgotten, <strong>cost</strong>, licensing and legal constraints.</p>
+  <p>The method: identify the few characteristics that actually drive the design (from requirements, the domain and implicit expectations), rank them, and accept that you can't maximise them all. Each one you add makes the design more complicated.</p>
+  <table>
+    <tr><th>Product</th><th>Likely top characteristics</th><th>Probably not</th></tr>
+    <tr><td>MediaClaw</td><td>Reliability (always-on, unattended) · recoverability · operability on a NAS/Mac · <strong>cost/licensing</strong> · maintainability</td><td>Elastic scalability; multi-tenancy</td></tr>
+    <tr><td>Thai app</td><td>Offline-first availability · responsiveness (audio latency) · <strong>cost</strong> (TTS, hosting → fair pricing) · correctness of content (tones)</td><td>Server scalability (there may be no server)</td></tr>
+  </table>
+
+  <h2 id="styles">9. Architecture styles</h2>
+  <table>
+    <tr><th>Style</th><th>Shape</th><th>Good at</th><th>Costs</th></tr>
+    <tr><td>Layered</td><td>Presentation → business → persistence</td><td>Simple, familiar</td><td>Changes cut across every layer; domains smeared</td></tr>
+    <tr><td id="modular-monolith"><strong>Modular monolith</strong></td><td>One deployable, internally split by domain, with enforced module boundaries</td><td>Domain separation without distributed-systems cost; refactorable</td><td>Boundaries only hold if enforced (fitness functions)</td></tr>
+    <tr><td>Microkernel / plugin</td><td>A core plus plug-in components</td><td>Many variants of one capability (providers, sources)</td><td>Plugin contract becomes a public API</td></tr>
+    <tr><td>Event-driven</td><td>Components react to events via a broker or log</td><td>Decoupling, fan-out, async workloads</td><td>Hard to trace; eventual consistency; ordering</td></tr>
+    <tr><td>Microservices</td><td>Independently deployable services per domain</td><td>Team autonomy, independent scaling</td><td>Network, ops, consistency. The <em>microservice premium</em></td></tr>
+  </table>
+  <p>Fowler's <strong>MonolithFirst</strong>: almost every successful microservice system started as a monolith that grew; you discover the right boundaries by living with the monolith. <strong>Microservice Premium</strong>: the cost of distribution is only worth paying past a complexity threshold. For a single-owner, single-machine product like MediaClaw, the right target is almost certainly a <strong>modular monolith</strong>: domain boundaries inside one process, enforced in CI. MediaClaw's provider and torrent-source seams are already microkernel-shaped.</p>
+
+  <h2 id="fitness">10. Fitness functions</h2>
+  <p>From <em>Building Evolutionary Architectures</em> (Ford, Parsons, Kua): a <strong>fitness function</strong> is an automated check that an architectural characteristic still holds. Boundaries enforced only by good intentions erode, especially when agents write most of the code and don't remember last month's ADR.</p>
+  <ul>
+    <li><strong>Import boundaries</strong>: <code>dependency-cruiser</code> or ESLint <code>no-restricted-imports</code> rules ("<code>modules/music/**</code> may not import <code>modules/tv/**</code>"; "only <code>metadata/</code> may import <code>tvdb/</code> or <code>tmdb/</code>").</li>
+    <li><strong>Purity gates</strong>: Codogotchi's <code>PoolDerivePurityGateTests</code> (no AppKit under <code>Pool/Derive/</code>) is a fitness function you already wrote.</li>
+    <li><strong>Budgets</strong>: max file length, max dependencies per module, p95 latency in a benchmark, app bundle size.</li>
+    <li><strong>Contract tests</strong>: the TS and Swift sides of <code>state.d/</code> agree on <code>schema_version</code>.</li>
+  </ul>
+  <div class="callout warn">
+    <div class="title">Test the guardrail</div>
+    <p>Codogotchi's phase-16 retro found <code>biome.json</code> excluded <code>apps/</code> entirely, so "format before commit" was a no-op for a whole phase. A fitness function that silently doesn't run is worse than none, because it creates false confidence. Every guardrail needs one deliberately failing case proving it can fail.</p>
+  </div>
+
+  <h2 id="lab">11. Lab: carving <code>api.ts</code> (weeks 12 and 22)</h2>
+  <p>The week-12 design doc and the week-22 execution. A suggested method:</p>
+  <ol>
+    <li><strong>Context map first</strong> (week 10). Assign every one of the ~105 routes to a context.</li>
+    <li><strong>One module per context</strong>, each with a public entry point and a narrowed dependencies type: it receives only what it uses, not the ~40-field bag.</li>
+    <li><strong>Route registration per module</strong>: the HTTP shell composes modules; it doesn't contain them.</li>
+    <li><strong>Fitness function first</strong>: add the import-boundary rule before moving code, starting with the new modules only, so it can only get stricter.</li>
+    <li><strong>Move the least-integrated context first</strong> (likely podcasts or music), by branch by abstraction; delete the old handlers in the same PR series.</li>
+    <li><strong>Measure</strong>: files touched by the next feature in that context, before vs. after.</li>
+  </ol>
+  <div class="code-label ts">TypeScript: the target shape (sketch)</div>
+<pre><code class="language-ts">// modules/podcasts/index.ts — the only file other modules may import
+export type PodcastsDeps = { store: PodcastStore; downloader: PodcastDownloader; clock: Clock };
+
+export function registerPodcastRoutes(router: Router, deps: PodcastsDeps): void {
+  router.get('/api/podcasts', (req) =&gt; listPodcasts(deps, req));
+  router.post('/api/podcasts/subscribe', (req) =&gt; subscribe(deps, req));
+  // …
+}
+
+// api.ts — the shell composes; it no longer contains
+export function createApiFetch(deps: AppDeps) {
+  const router = createRouter();
+  registerPodcastRoutes(router, pickPodcastDeps(deps));
+  registerMusicRoutes(router, pickMusicDeps(deps));
+  // remaining legacy routes, shrinking every PR
+  return router.fetch;
+}</code></pre>
+  <div class="callout agent">
+    <div class="title">When an agent proposes…</div>
+    <p>…a generic plugin framework for routes, dynamic module discovery, or a DI container while doing this: decline. The goal is <em>boundaries</em>, not machinery. A function per module and a type per module's dependencies is all the structure the problem needs. Ledger tag for anything more: <span class="tag speculative">speculative</span>.</p>
+  </div>
+
+  <h2 id="checkpoint">12. Checkpoint</h2>
+  <ul class="check">
+    <li>Draw MediaClaw as a hexagon; name its driving and driven ports.</li>
+    <li>Define repository, service layer, unit of work and aggregate, each with an example from your code.</li>
+    <li>Classify MediaClaw's subdomains as core/supporting/generic and defend the classification.</li>
+    <li>Explain the difference between an Adapter and an anti-corruption layer using <code>provider.ts</code>.</li>
+    <li>Walk through branch by abstraction using batches 3a/3b/3c, and contrast it with strangler fig and parallel run.</li>
+    <li>State "YAGNI about code, not about data" and apply it to Jellyfin support.</li>
+    <li>State Hyrum's Law and Conway's Law, each with an example from your repos.</li>
+    <li>Give MediaClaw's top five architecture characteristics and explain why a modular monolith fits.</li>
+    <li>Write a fitness function for one boundary, and prove it can fail.</li>
+  </ul>
+
+  <div class="page-nav">
+    <a href="/objects"><span class="dir">Previous</span><br><span class="label">← Phase 2 — Objects</span></a>
+    <a href="/data"><span class="dir">Next</span><br><span class="label">Phase 4 — Data-Intensive Design →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · v2 · <a href="/reference">reference</a> · <a href="/archive/v1/">v1 archive</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 2 — Objects, Tests &amp; Patterns — Design Patterns for Dummies</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/">Home</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/toolkit">Toolkit</a>
+      <a href="/complexity">1 · Complexity</a>
+      <a href="/objects" class="active">2 · Objects</a>
+      <a href="/architecture">3 · Architecture</a>
+      <a href="/data">4 · Data</a>
+      <a href="/reliability">5 · Reliability</a>
+      <a href="/tracks">6 · Tracks</a>
+      <a href="/patterns">Patterns</a>
+      <a href="/reference">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="kicker">Phase 2 · Weeks 4–8</div>
+  <h1>Objects, Tests &amp; Patterns</h1>
+  <p class="lede">Object-oriented judgment in the small: responsibilities, dependencies, messages, roles, composition, and tests that tell you when the design is wrong. POODR is the spine. It builds directly on the <em>99 Bottles</em> vocabulary you already have. Patterns come last, as recognition vocabulary.</p>
+
+  <div class="toc">
+    <div class="title">In this chapter</div>
+    <ol>
+      <li><a href="#poodr">POODR's frame: design is about change</a></li>
+      <li><a href="#srp">Single responsibility</a></li>
+      <li><a href="#dependencies">Managing dependencies</a></li>
+      <li><a href="#interfaces">Interfaces are messages</a></li>
+      <li><a href="#duck-typing">Duck typing and roles</a></li>
+      <li><a href="#composition">Inheritance vs. composition</a></li>
+      <li><a href="#functional-core">Functional core, imperative shell</a></li>
+      <li><a href="#smells">Smells and refactorings</a></li>
+      <li><a href="#testing">Tests as design feedback</a></li>
+      <li><a href="#patterns">Patterns as vocabulary</a></li>
+      <li><a href="#tone-engine">Lab: the ✋ tone-rule engine</a></li>
+      <li><a href="#checkpoint">Checkpoint</a></li>
+    </ol>
+  </div>
+
+  <div class="callout read">
+    <div class="title">Read along</div>
+    <p><strong>POODR</strong> (Metz, 2e) ch. 1–9 across weeks 4–8, required. <em>Refactoring</em> 2e ch. 1–3, with the catalog as reference. <em>Dive Into Design Patterns</em>, read for recognition. Metz's talks: <em>All the Little Things</em>, <em>Polly Want a Message</em>, <em>Nothing is Something</em>, <em>The Magic Tricks of Testing</em>. POODR's examples are in Ruby; translate them in your head to TypeScript and Swift. The ideas are language-independent.</p>
+  </div>
+
+  <h2 id="poodr">1. POODR's frame: design is about change</h2>
+  <p>POODR opens with the claim this whole course rests on: <strong>if an application never needed to change, its design wouldn't matter.</strong> Design exists because requirements change, and the purpose of design is to <em>reduce the cost of change</em>. Object-oriented design does this by managing <strong>dependencies</strong>: an object that knows too much about other objects can't change without dragging them along.</p>
+  <p>Metz's practical stance is anti-dogmatic. Don't design for every conceivable future; design so that the <em>next</em> change, whatever it is, is cheap. That is YAGNI and good design agreeing with each other. You keep the code simple and keep it <em>changeable</em>, which means keeping dependencies few and pointed in the right direction.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>A well-designed object is like a good employee: it knows its own job very well, it knows as little as possible about how everyone else does theirs, and you can ask it for things without explaining how to do them. A team like that can be reorganised without everyone quitting.</p>
+  </div>
+
+  <h2 id="srp">2. Single responsibility</h2>
+  <p>A class should have one responsibility, meaning it should change for one reason. POODR gives two practical tests:</p>
+  <ul>
+    <li><strong>Interrogate it.</strong> Rephrase each method as a question to the class: "Mr. Gear, what is your ratio?" makes sense; "Mr. Gear, what is your tire size?" doesn't. The odd questions belong somewhere else.</li>
+    <li><strong>Describe it in one sentence.</strong> If the description needs "and", it probably has two responsibilities. If it needs "or", the responsibilities may not even be related.</li>
+  </ul>
+  <p>And two habits that make SRP easier to achieve later: <strong>depend on behaviour, not data</strong> (wrap instance variables in methods, even private ones, so knowledge of the data's shape lives in one place), and <strong>hide data structures</strong> (if callers index into raw arrays or dicts, the structure's meaning is spread everywhere).</p>
+  <p>Metz's crucial nuance: <em>you don't have to fix it today</em>. When you don't yet know how a class should split, the right move is to keep it changeable (isolate the extra responsibility in a method or a small struct) and wait for the information a future change will bring. That is <em>99 Bottles</em> again: tolerate imperfection until the next requirement shows you the shape.</p>
+  <div class="callout repo">
+    <div class="title">In your repos</div>
+    <p>Describe <code>createApiFetch</code> in one sentence. "It builds the HTTP handler" is technically one sentence, but the honest version is "it serves TV <em>and</em> movies <em>and</em> music <em>and</em> podcasts <em>and</em> downloads <em>and</em> Plex <em>and</em> setup <em>and</em> licensing, <em>and</em> owns background tasks". The "and"s are the bounded contexts you'll draw in <a href="/architecture#contexts">Phase 3</a>.</p>
+  </div>
+
+  <h2 id="dependencies">3. Managing dependencies</h2>
+  <p>POODR's checklist: an object depends on another when it knows</p>
+  <ul>
+    <li>the <strong>name</strong> of another class,</li>
+    <li>the <strong>name of a message</strong> it intends to send to something other than itself,</li>
+    <li>the <strong>arguments</strong> a message requires,</li>
+    <li>the <strong>order</strong> of those arguments.</li>
+  </ul>
+  <p>Some dependencies are necessary; the goal is to minimise the rest and isolate the ones you keep. The standard techniques:</p>
+  <table>
+    <tr><th>Technique</th><th>What it does</th><th>TS/Swift form</th></tr>
+    <tr><td><strong>Inject dependencies</strong></td><td>Receive collaborators instead of constructing them.</td><td>Constructor/initializer parameters; a function argument.</td></tr>
+    <tr><td><strong>Isolate instance creation</strong></td><td>If you must construct, do it in one obvious place.</td><td>A factory function; the <em>composition root</em> (your <code>main</code>/<code>bootstrap.ts</code>).</td></tr>
+    <tr><td><strong>Isolate vulnerable external messages</strong></td><td>Wrap a call to something volatile in your own method.</td><td>A private method or an adapter around a vendor client.</td></tr>
+    <tr><td><strong>Remove argument-order dependencies</strong></td><td>Use named/keyword arguments.</td><td>Options objects in TS; Swift's argument labels do it for free.</td></tr>
+  </table>
+  <h3>Choosing dependency direction</h3>
+  <p>The most important rule in the chapter: <strong>depend on things that change less often than you do.</strong> Concrete classes change more than abstractions. Your own code changes less than a vendor's API (as far as <em>you</em> are concerned, the vendor's API can change any day; see TMDB). Code many things depend on is expensive to change, so it had better be stable.</p>
+  <p>This is the <strong>Dependency Inversion Principle</strong> in practical form: high-level policy (what MediaClaw decides to download) shouldn't depend on low-level detail (how Transmission's RPC works). Both should depend on an abstraction that the <em>policy</em> side owns, a port.</p>
+  <div class="code-label ts">TypeScript: policy owns the port; the vendor adapts to it</div>
+<pre><code class="language-ts">// Owned by the policy side (stable).
+export interface Downloader {
+  submit(magnet: Magnet, opts: { dir: string }): Promise&lt;SubmissionId&gt;;
+  status(ids: SubmissionId[]): Promise&lt;DownloadStatus[]&gt;;
+}
+
+// Owned by the edge (volatile). Knows Transmission; nothing else does.
+export class TransmissionDownloader implements Downloader { /* RPC details */ }
+
+// Composition root: the only place that names the concrete class.
+const downloader: Downloader = new TransmissionDownloader(config.transmission);</code></pre>
+  <div class="callout agent">
+    <div class="title">When an agent proposes…</div>
+    <p>…a dependency-injection framework, a service locator, or an interface for every class: ask which dependency is volatile. Injection is just "take it as a parameter". The interface is only worth having where the dependency is volatile <em>or</em> where tests need a double. Son of Anton's <code>PlatformAdapters</code> record passed through a context object is DI with zero framework. That's usually all you need.</p>
+  </div>
+
+  <h2 id="interfaces">4. Interfaces are messages</h2>
+  <p>POODR's shift in perspective: stop designing <em>classes</em> and start designing <strong>messages</strong>. Draw a sequence diagram of the conversation first ("who needs to ask what?"), and only then decide which objects receive which messages. Classes are discovered from the messages, not the other way round.</p>
+  <ul>
+    <li><strong>Ask for "what", not "how".</strong> A message should express what the sender wants (<code>prepareTrip(trip)</code>), not a list of instructions (<code>cleanBicycle()</code>, <code>pumpTires()</code>, <code>checkBrakes()</code>). The receiver owns the how.</li>
+    <li><strong>Public interfaces</strong> reveal primary responsibility, are expected to be invoked by others, won't change on a whim, and are tested. <strong>Private</strong> methods are none of those things.</li>
+    <li><strong>The Law of Demeter</strong>: talk to your immediate neighbours. <code>customer.bicycle.wheel.rotate()</code> means you know the whole chain, and any link changing breaks you. Demeter violations are a smell that points to a missing message.</li>
+    <li><strong>Tell, don't ask</strong>: rather than asking an object for data and deciding for it, tell it what you want and let it decide.</li>
+  </ul>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>At a restaurant you say "the risotto, please", not "walk to the fridge, take out the rice, heat a pan…". If you had to know the kitchen's procedure to get dinner, any change in the kitchen would break your order. Messages are menu items; implementations are recipes.</p>
+  </div>
+
+  <h2 id="duck-typing">5. Duck typing and roles</h2>
+  <p>A <strong>duck type</strong> is a role defined by behaviour, not by class: "anything that can <code>prepare(trip)</code> is a preparer". POODR's signal that a hidden duck exists: a <code>switch</code>/<code>case</code> on an object's class, or <code>is</code>/<code>instanceof</code>/<code>respondsTo</code> checks. Each branch is a role's behaviour scattered into the caller.</p>
+  <p>Your languages make duck types first-class:</p>
+  <table>
+    <tr><th>Language</th><th>Mechanism</th><th>Checked</th></tr>
+    <tr><td>TypeScript</td><td><code>interface</code> / structural types: anything with the right shape fits</td><td>Compile time, structurally</td></tr>
+    <tr><td>Swift</td><td><code>protocol</code> + conformance; protocol extensions for shared role behaviour (POODR ch. 7's "modules")</td><td>Compile time, nominally</td></tr>
+    <tr><td>Python</td><td><code>typing.Protocol</code> (structural) or ABCs (nominal)</td><td>Type-checker time / runtime</td></tr>
+  </table>
+  <p><strong>But</strong>: in TS and Swift, a <em>closed</em> set of variants is often better modelled as a <strong>discriminated union / enum with associated values</strong> and an exhaustive <code>switch</code>, which the compiler checks. That is <em>not</em> the hidden-duck smell. The rule of thumb: <strong>open set of variants</strong> (new torrent sources will arrive) → role/protocol; <strong>closed set</strong> (the five Thai tones) → enum.</p>
+
+  <h2 id="composition">6. Inheritance vs. composition</h2>
+  <p>POODR treats inheritance fairly. It's a tool for <strong>automatic message delegation</strong>, and it works well when there's a genuine <em>is-a</em> hierarchy that's shallow, narrow and stable. The disciplined form:</p>
+  <ul>
+    <li>Start from concrete classes; only extract an <strong>abstract superclass</strong> when you have at least two subclasses (the rule of three again).</li>
+    <li>Use the <strong>template method</strong>: the superclass defines the algorithm and calls <strong>hook methods</strong> subclasses override.</li>
+    <li>Avoid subclasses calling <code>super</code>; it couples them to the parent's algorithm.</li>
+  </ul>
+  <p><strong>Composition</strong> (<em>has-a</em>, delegating to parts) is the default for everything else: behaviour that combines independently, parts that vary on different axes, roles shared across unrelated classes. The cost of composition is more explicit delegation; the cost of the wrong inheritance is that every subclass is welded to every decision in the parent.</p>
+  <div class="callout repo">
+    <div class="title">In your repos</div>
+    <p>MediaClaw has about 100 classes, and almost none of them inherit from each other except <code>Error</code> subclasses. They're Stores, Clients, Services and Caches composed by the daemon. That's composition by default, which is what POODR recommends for application code. Codogotchi's Swift app has 84 classes and 5 protocols. Week 7 asks: where are those protocols earning their keep, and where are composition relationships hidden in long initializers?</p>
+  </div>
+
+  <h2 id="functional-core">7. Functional core, imperative shell</h2>
+  <p>Gary Bernhardt's talk <em>Boundaries</em> proposes a structure you already arrived at on your own: put <strong>decisions</strong> in a <em>functional core</em> of pure functions over values (easy to test exhaustively, no mocks), and put <strong>effects</strong> (I/O, time, windows, network) in a thin <em>imperative shell</em> with few branches (tested lightly, by integration). The core makes decisions; the shell makes them happen.</p>
+  <div class="code-label swift">Swift: the shape of Codogotchi's phase 18</div>
+<pre><code class="language-swift">// Core: pure policy. No AppKit (enforced by PoolDerivePurityGateTests).
+static func derive(input: PoolTickInput, memory: PoolMemory) -&gt; (DesiredWindows, PoolMemory)
+
+// Mechanical: desired vs. current → spawn / dismiss / update sets, as data.
+static func diff(desired: DesiredWindows, current: CurrentWindows) -&gt; WindowChanges
+
+// Shell: effects only, zero policy decisions.
+func apply(_ changes: WindowChanges)</code></pre>
+  <p>This shape has several names, and recognising all of them is part of the vocabulary:</p>
+  <ul>
+    <li><strong>Reconciliation loop</strong>: compute the desired state, diff it against the actual state, apply the difference. React's reconciler, Kubernetes controllers, Terraform.</li>
+    <li><strong>The Elm architecture</strong> / reducers: <code>(state, event) → state</code> plus effects described as data.</li>
+    <li><strong>Out of the Tar Pit</strong>'s separation of essential state, derived state and logic.</li>
+  </ul>
+  <p>Your phase-18 retro is also a lesson in <em>why</em> the shape matters: "a pure fold that recomputes desired membership from scratch every tick cannot exhibit the stale-window bugs those steps exist to patch". The imperative pipeline needed patch steps 6a, 6a2 and 6b; the pure fold made that whole class of bug impossible. That's "define errors out of existence" achieved through architecture.</p>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>Separate the planner from the movers. The planner looks at the room and writes "sofa by the window, lamp in the corner" on paper, which is easy to check and easy to change. The movers just compare the paper with the room and move things. When the plan is wrong, you fix the paper; you never have to argue with someone mid-lift.</p>
+  </div>
+
+  <h2 id="smells">8. Smells and refactorings</h2>
+  <p>Fowler's smell catalog is the shared language of code review. You know several from <em>99 Bottles</em>. These are the ones to have at instant recall when reading agent diffs:</p>
+  <table>
+    <tr><th>Smell</th><th>Symptom</th><th>Usual refactoring</th></tr>
+    <tr><td>Long Function / Large Class</td><td>Hard to name what it does</td><td>Extract Function / Extract Class</td></tr>
+    <tr><td><strong>Divergent Change</strong></td><td>One module changed for many unrelated reasons</td><td>Split by reason to change (SRP)</td></tr>
+    <tr><td><strong>Shotgun Surgery</strong></td><td>One change requires edits in many modules</td><td>Move Function/Field to gather the concept</td></tr>
+    <tr><td>Feature Envy</td><td>A function more interested in another module's data</td><td>Move Function</td></tr>
+    <tr><td>Data Clumps</td><td>The same fields always travel together</td><td>Introduce Parameter Object / a value type</td></tr>
+    <tr><td>Primitive Obsession</td><td>Strings and ints for domain concepts (ids, money, tones)</td><td>Replace Primitive with Object; newtypes</td></tr>
+    <tr><td>Repeated Switches</td><td>The same <code>switch</code> on a type in many places</td><td>Replace Conditional with Polymorphism, or one exhaustive enum</td></tr>
+    <tr><td>Message Chains</td><td><code>a.b().c().d()</code></td><td>Hide Delegate (Demeter)</td></tr>
+    <tr><td>Middle Man</td><td>A class that only forwards</td><td>Remove Middle Man (a shallow module)</td></tr>
+    <tr><td><strong>Speculative Generality</strong></td><td>Hooks and parameters "for later"</td><td>Collapse Hierarchy, Inline Function/Class, Remove Parameter</td></tr>
+    <tr><td>Mutable Data</td><td>Shared state changed from many places</td><td>Encapsulate Variable, separate query from modifier</td></tr>
+  </table>
+  <p>Divergent Change and Shotgun Surgery are mirror images, and they map directly onto the two directions of the <a href="/toolkit#smells">premature/overdue</a> lists. Divergent Change says a boundary is overdue (one module, many reasons). Shotgun Surgery says a concept is scattered (one reason, many modules). Speculative Generality is YAGNI's smell.</p>
+
+  <h2 id="testing">9. Tests as design feedback</h2>
+  <p>Metz's <em>Magic Tricks of Testing</em> grid (POODR ch. 9) tells you exactly what to test, by message origin and type:</p>
+  <table>
+    <tr><th>Message</th><th>Query (returns something, no side effects)</th><th>Command (has a side effect)</th></tr>
+    <tr><td><strong>Incoming</strong> (others call it)</td><td>Assert the <strong>result</strong></td><td>Assert the direct, public <strong>side effect</strong></td></tr>
+    <tr><td><strong>Sent to self</strong> (private)</td><td>Don't test</td><td>Don't test</td></tr>
+    <tr><td><strong>Outgoing</strong> (it calls others)</td><td>Don't test (the receiver tests it)</td><td><strong>Expect</strong> it was sent (a mock is justified here)</td></tr>
+  </table>
+  <p>The rest of the testing vocabulary:</p>
+  <ul>
+    <li><strong>Mocks vs. stubs</strong> (Fowler): a stub supplies canned answers (state verification); a mock verifies that calls were made (behaviour verification). "Classical" TDD prefers real objects and stubs; "mockist" TDD mocks collaborators. Over-mocking couples tests to implementation, so refactors break tests that should have kept passing.</li>
+    <li><strong>Ian Cooper, <em>TDD, Where Did It All Go Wrong</em></strong>: the "unit" in unit test is a unit of <em>behaviour</em>, not a class. Test through public APIs; the trigger for a new test is a new behaviour, not a new method.</li>
+    <li><strong>Test pyramid</strong> and Google's <em>Just Say No to More End-to-End Tests</em>: many fast, focused tests; a few integration tests; very few end-to-end tests, because those are slow, flaky and poor at locating faults.</li>
+    <li><strong>Characterization tests</strong> (Feathers): tests that pin down what code <em>currently</em> does before you change it. Your Codogotchi phase 12 used exactly this to prove parity.</li>
+    <li><strong>Property-based tests</strong>: assert invariants over generated inputs ("replaying the review log always reproduces card state"). Ideal for pure cores.</li>
+  </ul>
+  <div class="callout repo">
+    <div class="title">In your repos</div>
+    <p>MediaClaw's <code>docs/engineering/tdd-workflow.md</code> already says "test behavior through public interfaces… mock only system boundaries… do not mock internal matcher modules". That's Cooper's and Metz's position, arrived at independently. The book <em>Growing Object-Oriented Software, Guided by Tests</em> (Freeman &amp; Pryce) is its long-form source.</p>
+  </div>
+  <div class="callout warn">
+    <div class="title">The design signal</div>
+    <p>When a test is hard to write, the test is telling you about the design: a dependency is in the wrong place, a class has two responsibilities, or effects are tangled with decisions. Fix the design, not the test. Agents tend to fix the test, with more mocks and more setup, so watch for test files that grow faster than the code they test.</p>
+  </div>
+
+  <h2 id="patterns">10. Patterns as vocabulary</h2>
+  <p>Design patterns are named, recurring solutions to recurring problems. In the agent era their value is mostly <strong>vocabulary</strong>: "make it a Strategy", "that's a Decorator around the data source", "this is an anti-corruption layer" compress a design discussion into a word. You need to <em>recognise</em> all of them and <em>implement</em> almost none by hand.</p>
+  <p>Three rules for reading patterns in 2026:</p>
+  <ol>
+    <li><strong>A pattern is a response to a force.</strong> No force present, no pattern. A Strategy with one strategy is speculative generality.</li>
+    <li><strong>Many patterns are a language feature in disguise.</strong> In TS and Swift, Strategy is often a function parameter; Command is often a value in an enum; Iterator is a generator/<code>Sequence</code>; Visitor is often an exhaustive <code>switch</code> over an enum.</li>
+    <li><strong>Patterns recur at every scale.</strong> Observer becomes pub/sub; Command becomes a write-ahead log; Proxy becomes a CDN. The <a href="/data#at-scale">Phase 4 table</a> maps them.</li>
+  </ol>
+  <p>The <a href="/patterns">Pattern Recognition</a> page has a card for each GoF pattern plus the architecture-level patterns, with the force it answers, its FP/Swift equivalent, its at-scale form and an over-engineering warning. The archived <a href="/archive/v1/behavioral">v1 chapters</a> have full TypeScript/Python walkthroughs if you want depth on one.</p>
+
+  <h2 id="tone-engine">11. Lab: the ✋ tone-rule engine (week 6)</h2>
+  <p>Thai tone is computed from a small set of inputs: the initial consonant's <strong>class</strong> (high, mid, low), the <strong>tone mark</strong> (none, mai ek ่, mai tho ้, mai tri ๊, mai chattawa ๋), whether the syllable is <strong>live</strong> (ends in a long vowel or a sonorant: m, n, ng, y, w) or <strong>dead</strong> (ends in a short vowel or a stop: k, t, p), and, for low-class dead syllables, <strong>vowel length</strong>. It's a perfect first hand-built exercise: a closed domain, pure logic, and a chance to make illegal states unrepresentable.</p>
+  <table>
+    <tr><th>Class</th><th>No mark, live</th><th>No mark, dead</th><th>่ ek</th><th>้ tho</th><th>๊ tri</th><th>๋ chattawa</th></tr>
+    <tr><td><strong>Mid</strong></td><td>mid</td><td>low</td><td>low</td><td>falling</td><td>high</td><td>rising</td></tr>
+    <tr><td><strong>High</strong></td><td>rising</td><td>low</td><td>low</td><td>falling</td><td>—</td><td>—</td></tr>
+    <tr><td><strong>Low</strong></td><td>mid</td><td>short: high · long: falling</td><td>falling</td><td>high</td><td>—</td><td>—</td></tr>
+  </table>
+  <div class="code-label swift">Swift: one possible starting shape</div>
+<pre><code class="language-swift">enum Tone { case mid, low, falling, high, rising }
+enum ConsonantClass { case mid, high, low }
+enum Ending { case live, dead(vowelLength: VowelLength) }
+enum VowelLength { case short, long }
+
+/// Mai tri and mai chattawa only occur on mid-class initials:
+/// the type makes the impossible combinations unrepresentable.
+enum Mark { case none, ek, tho, midOnly(MidOnlyMark) }
+enum MidOnlyMark { case tri, chattawa }
+
+struct Syllable {
+  let initial: ConsonantClass
+  let mark: Mark
+  let ending: Ending
+}
+
+func tone(of s: Syllable) -&gt; Tone? {   // nil only for midOnly marks on non-mid initials
+  switch (s.initial, s.mark, s.ending) {
+  // … fill in from the table; let the compiler prove exhaustiveness
+  default: fatalError("write me")
+  }
+}</code></pre>
+  <p>Then test it with properties as well as examples: every (class, mark, ending) combination returns exactly one tone or a defined nil; and the minimal pairs ไม้ (high) · ไหม (rising) · ใหม่ (low) · ไม่ (falling) come out right. You'll reuse these same minimal pairs to grade TTS voices in the <a href="/tracks#tts">bake-off</a>. Consider an alternative shape that rejects <code>midOnly</code> on non-mid initials at construction time instead of returning nil. That's a parse-don't-validate decision you'll revisit in Phase 3.</p>
+
+  <h2 id="checkpoint">12. Checkpoint</h2>
+  <ul class="check">
+    <li>Give POODR's four kinds of dependency knowledge, and the rule for choosing dependency direction.</li>
+    <li>Explain "message-based design" with a sequence diagram from the Thai app.</li>
+    <li>Say when you'd use a protocol/role vs. an enum with an exhaustive switch, and why the latter isn't the hidden-duck smell.</li>
+    <li>Fill in Metz's testing grid from memory and justify each cell.</li>
+    <li>Distinguish Divergent Change from Shotgun Surgery, and map each to "premature" or "overdue".</li>
+    <li>Explain functional core / imperative shell using Codogotchi's derive/diff/apply, and name two other systems with the same shape.</li>
+    <li>For five GoF patterns, give the force, the TS/Swift-native equivalent and the over-engineering warning.</li>
+  </ul>
+
+  <div class="page-nav">
+    <a href="/complexity"><span class="dir">Previous</span><br><span class="label">← Phase 1 — Complexity</span></a>
+    <a href="/architecture"><span class="dir">Next</span><br><span class="label">Phase 3 — Architecture &amp; Domains →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · v2 · <a href="/reference">reference</a> · <a href="/archive/v1/">v1 archive</a>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
+</body>
+</html>

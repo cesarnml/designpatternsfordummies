@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference — Design Patterns for Dummies</title>
+<meta name="description" content="The lookup section: a cheat sheet of all 23 GoF patterns with intent, when-to-use, pros and cons; the design principles in one table; a glossary of key terms; and the further-reading shelf.">
+<link rel="stylesheet" href="/archive/v1/styles.css">
+</head>
+<body>
+<header class="site">
+  <div class="inner">
+    <a class="logo" href="/archive/v1/">DP<span>4</span>D</a>
+    <nav class="main">
+      <a href="/archive/v1/">Home</a>
+      <a href="/archive/v1/schedule">Schedule</a>
+      <a href="/archive/v1/foundations">1 · Foundations</a>
+      <a href="/archive/v1/principles">2 · Principles</a>
+      <a href="/archive/v1/creational">3 · Creational</a>
+      <a href="/archive/v1/structural">4 · Structural</a>
+      <a href="/archive/v1/behavioral">5 · Behavioral</a>
+      <a href="/archive/v1/data-intensive">6 · Data</a>
+      <a href="/archive/v1/projects">7 · Projects</a>
+      <a href="/archive/v1/reference" class="active">Reference</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wide">
+  <div class="callout warn"><div class="title">Archived · v1</div><p>This is the original version of the course (GoF-centred, written for a React developer new to OOP), kept as it was on 2026-12-08. The current course lives at <a href="/">the home page</a>.</p></div>
+  <div class="kicker">Reference</div>
+  <h1>The Reference</h1>
+  <p class="lede">The lookup half of the site. Everything here is covered properly in the chapters — this is where it lives once you need it at a glance: the full pattern cheat sheet, the principles in one table, a glossary, and the shelf of what to read next.</p>
+
+  <div class="toc">
+    <div class="title">On this page</div>
+    <ol>
+      <li><a href="#choosing">Choosing a pattern by symptom</a></li>
+      <li><a href="#cheat-sheet">The 23-pattern cheat sheet</a></li>
+      <li><a href="#principles-summary">Principles at a glance</a></li>
+      <li><a href="#glossary">Glossary</a></li>
+      <li><a href="#further-reading">The further-reading shelf</a></li>
+    </ol>
+  </div>
+
+  <h2 id="choosing">1. Choosing a pattern by symptom</h2>
+  <p>Patterns are indexed by problem, not by name. Start from the pain:</p>
+  <table>
+    <tr><th>The pain you're feeling</th><th>Reach for</th></tr>
+    <tr><td>"Adding a new variant means editing code that shouldn't care"</td><td><a href="/archive/v1/creational#factory-method">Factory Method</a>, <a href="/archive/v1/behavioral#strategy">Strategy</a></td></tr>
+    <tr><td>"These objects only make sense in matched sets, and sets get mixed"</td><td><a href="/archive/v1/creational#abstract-factory">Abstract Factory</a></td></tr>
+    <tr><td>"Constructing this thing takes ten fiddly, interdependent steps"</td><td><a href="/archive/v1/creational#builder">Builder</a></td></tr>
+    <tr><td>"This library's interface doesn't match the one my code expects"</td><td><a href="/archive/v1/structural#adapter">Adapter</a></td></tr>
+    <tr><td>"Everyone has to understand this whole subsystem to do one simple thing"</td><td><a href="/archive/v1/structural#facade">Facade</a></td></tr>
+    <tr><td>"I keep needing optional add-on behavior, in any combination"</td><td><a href="/archive/v1/structural#decorator">Decorator</a></td></tr>
+    <tr><td>"Two things vary independently and subclasses are multiplying (RedCircle, BlueCircle, RedSquare…)"</td><td><a href="/archive/v1/structural#bridge">Bridge</a></td></tr>
+    <tr><td>"It's a tree, and I keep special-casing leaf vs. container"</td><td><a href="/archive/v1/structural#composite">Composite</a></td></tr>
+    <tr><td>"I need to control/delay/log access to this object without changing it"</td><td><a href="/archive/v1/structural#proxy">Proxy</a></td></tr>
+    <tr><td>"A million instances, mostly identical"</td><td><a href="/archive/v1/structural#flyweight">Flyweight</a></td></tr>
+    <tr><td>"Swappable algorithm; the caller shouldn't know which is in use"</td><td><a href="/archive/v1/behavioral#strategy">Strategy</a></td></tr>
+    <tr><td>"Same skeleton, different steps"</td><td><a href="/archive/v1/behavioral#template-method">Template Method</a></td></tr>
+    <tr><td>"When this changes, various things — I don't know which — must react"</td><td><a href="/archive/v1/behavioral#observer">Observer</a></td></tr>
+    <tr><td>"I need to queue, log, retry, or undo actions"</td><td><a href="/archive/v1/behavioral#command">Command</a> (+ <a href="/archive/v1/behavioral#memento">Memento</a> for undo-by-snapshot)</td></tr>
+    <tr><td>"An object's behavior changes wholesale with its mode, and the <code>if (mode === …)</code>s are everywhere"</td><td><a href="/archive/v1/behavioral#state">State</a></td></tr>
+    <tr><td>"A request should be handled by whichever of these handlers claims it"</td><td><a href="/archive/v1/behavioral#chain-of-responsibility">Chain of Responsibility</a></td></tr>
+    <tr><td>"These components all talk to each other and it's N² wires"</td><td><a href="/archive/v1/behavioral#mediator">Mediator</a></td></tr>
+    <tr><td>"Traverse this collection without exposing its guts"</td><td><a href="/archive/v1/behavioral#iterator">Iterator</a></td></tr>
+    <tr><td>"Many unrelated operations over one stable object hierarchy"</td><td><a href="/archive/v1/behavioral#visitor">Visitor</a></td></tr>
+    <tr><td>"None of the above — the code is just a bit repetitive"</td><td><strong>No pattern.</strong> Extract a function. Seriously.</td></tr>
+  </table>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>This table is the whole course compressed: you don't shop for patterns and then find uses — you feel a specific pain, and the pain has a name-brand remedy. If you can't name the pain, you don't need the remedy yet. The last row is there because it's the most common correct answer.</p>
+  </div>
+
+  <h2 id="cheat-sheet">2. The 23-pattern cheat sheet</h2>
+  <p>Intent, trigger, and honest trade-offs for the full GoF catalog. Pattern names link to the chapter treatment. Frequency tags reflect TypeScript/Python backend reality, not 1994 C++.</p>
+
+  <h3>Creational — who instantiates what, and where that decision lives</h3>
+  <table>
+    <tr><th style="width:12%">Pattern</th><th style="width:26%">Intent</th><th style="width:22%">Use when</th><th style="width:20%">Pros</th><th style="width:20%">Cons</th></tr>
+    <tr>
+      <td><a href="/archive/v1/creational#factory-method">Factory Method</a> <span class="tag freq-high">high</span></td>
+      <td>Let subclasses (or an injected function) decide which class to instantiate; keep the surrounding algorithm shared.</td>
+      <td>A class does useful work but hard-codes a <code>new</code> that should vary.</td>
+      <td>Decouples creator from products (OCP); one place per variant; easy test fakes.</td>
+      <td>Class-per-variant sprawl; one hop of indirection. Prefer a factory <em>function</em> when creation is the only variation.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/creational#abstract-factory">Abstract Factory</a> <span class="tag freq-med">med</span></td>
+      <td>Create whole <em>families</em> of related objects without naming concrete classes.</td>
+      <td>Products come in matched sets (theme kits, DB driver + cursor + transaction) and mixing sets is a bug.</td>
+      <td>Family consistency enforced by types; swap a family in one line.</td>
+      <td>Heaviest creational pattern; adding a product type edits every factory.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/creational#builder">Builder</a> <span class="tag freq-med">med</span></td>
+      <td>Construct a complex object step by step; only <code>build()</code> emits a finished, validated product.</td>
+      <td>Multi-step, stateful construction; cross-field validation; same steps → different outputs.</td>
+      <td>Readable, order-free; no half-built objects escape; product can be immutable.</td>
+      <td>Extra class per product; kwargs/options objects already cover simple cases in TS/Python.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/creational#prototype">Prototype</a> <span class="tag freq-low">low</span></td>
+      <td>Create objects by cloning a pre-configured instance.</td>
+      <td>Configuration is expensive and you need many near-copies; or you hold only an interface.</td>
+      <td>Copies without coupling to concrete classes; amortizes setup cost.</td>
+      <td>Deep-vs-shallow copy bugs; cyclic graphs are hard; rare outside games/editors/config.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/creational#singleton">Singleton</a> <span class="tag freq-low">care</span></td>
+      <td>Guarantee one instance with a global access point.</td>
+      <td>Truly one-per-process, stateless-ish things: config, logger. Otherwise inject.</td>
+      <td>Guaranteed single instance; module-scope form is idiomatic and free.</td>
+      <td>Hidden global dependencies; hostile to tests; strands you when scope changes (per-tenant, per-request).</td>
+    </tr>
+  </table>
+
+  <h3>Structural — composing objects into larger structures</h3>
+  <table>
+    <tr><th style="width:12%">Pattern</th><th style="width:26%">Intent</th><th style="width:22%">Use when</th><th style="width:20%">Pros</th><th style="width:20%">Cons</th></tr>
+    <tr>
+      <td><a href="/archive/v1/structural#adapter">Adapter</a> <span class="tag freq-high">high</span></td>
+      <td>Convert one interface into the one your code expects.</td>
+      <td>Integrating third-party/legacy code; insulating your core from vendors.</td>
+      <td>Core never imports the foreign thing; vendor swaps become one-file changes.</td>
+      <td>Another layer; leaky if the two interfaces' semantics genuinely differ.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/structural#bridge">Bridge</a> <span class="tag freq-med">med</span></td>
+      <td>Split an abstraction from its implementation so both vary independently.</td>
+      <td>Two axes of change are multiplying subclasses (shapes × renderers, components × targets).</td>
+      <td>M+N classes instead of M×N; either side extends without touching the other.</td>
+      <td>The hardest pattern to spot in advance; premature Bridges are pure overhead.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/structural#composite">Composite</a> <span class="tag freq-high">high</span></td>
+      <td>Treat individual objects and containers of them uniformly in a tree.</td>
+      <td>Part–whole hierarchies: DOM, component trees, file systems, org charts, ASTs.</td>
+      <td>Client code stops caring about leaf vs. branch; recursion falls out naturally.</td>
+      <td>Overly general interfaces (what does <code>addChild</code> mean on a leaf?); type-safety friction.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/structural#decorator">Decorator</a> <span class="tag freq-high">high</span></td>
+      <td>Attach responsibilities to an object dynamically by wrapping it in same-interface layers.</td>
+      <td>Optional behaviors in arbitrary combination (caching + logging + retry around a data source).</td>
+      <td>Compose at runtime; no subclass explosion; each layer has one job (SRP).</td>
+      <td>Many small objects; debugging through five wrappers is a slog; identity (<code>===</code>) breaks.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/structural#facade">Facade</a> <span class="tag freq-high">high</span></td>
+      <td>One simple interface over a complex subsystem.</td>
+      <td>Callers keep re-learning a subsystem to do the same three things.</td>
+      <td>Shields callers from churn inside; the 90% case gets a one-liner.</td>
+      <td>Risks becoming a god object; power users still need the subsystem underneath (let them).</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/structural#flyweight">Flyweight</a> <span class="tag freq-low">low</span></td>
+      <td>Share the immutable (intrinsic) part of many objects; pass the varying (extrinsic) part in.</td>
+      <td>RAM actually hurts: millions of glyphs, particles, cells, tree nodes.</td>
+      <td>Dramatic memory wins when it applies.</td>
+      <td>Complexity tax; only worth it at genuine scale — measure first.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/structural#proxy">Proxy</a> <span class="tag freq-med">med</span></td>
+      <td>A same-interface stand-in that controls access: lazy init, caching, permissions, remoting.</td>
+      <td>You need to intercept use of an object without the object (or its clients) knowing.</td>
+      <td>Transparent to clients; concerns like caching live outside the real object.</td>
+      <td>Latency/behavior surprises hidden behind an innocent-looking call; yet another layer.</td>
+    </tr>
+  </table>
+
+  <h3>Behavioral — how objects communicate and share responsibility</h3>
+  <table>
+    <tr><th style="width:12%">Pattern</th><th style="width:26%">Intent</th><th style="width:22%">Use when</th><th style="width:20%">Pros</th><th style="width:20%">Cons</th></tr>
+    <tr>
+      <td><a href="/archive/v1/behavioral#strategy">Strategy</a> <span class="tag freq-high">high</span></td>
+      <td>Encapsulate interchangeable algorithms behind one interface; pick at runtime.</td>
+      <td>Variant behavior selected by config/context: pricing, sorting, retry policies, auth schemes.</td>
+      <td>Open/Closed for algorithms; each strategy testable alone; in TS/Python often just a typed function.</td>
+      <td>Object form is ceremony when a function would do; someone must still choose the strategy.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/behavioral#template-method">Template Method</a> <span class="tag freq-med">med</span></td>
+      <td>Fix an algorithm's skeleton in a base class; let subclasses override individual steps.</td>
+      <td>Several classes share a process but differ in specific steps (parsers, ETL jobs, test harnesses).</td>
+      <td>Shared skeleton written once; variation points are explicit.</td>
+      <td>Inheritance-based (rigid); Strategy or plain callbacks usually compose better.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/behavioral#observer">Observer</a> <span class="tag freq-high">high</span></td>
+      <td>One-to-many notification: subscribers react to a subject's events without the subject knowing them.</td>
+      <td>Changes must fan out to an open-ended set of interested parties.</td>
+      <td>Loose coupling; subscribers added/removed freely at runtime.</td>
+      <td>Update cascades are hard to trace; ordering unclear; forgotten unsubscribes leak (you know this one).</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/behavioral#command">Command</a> <span class="tag freq-high">high</span></td>
+      <td>Reify an action as an object so it can be queued, logged, retried, undone, replayed.</td>
+      <td>Undo/redo, job queues, transactional ops, audit logs, macro recording.</td>
+      <td>Actions become data (store/ship/compose them); undo falls out of <code>invert()</code>.</td>
+      <td>Class-per-action sprawl; overkill for fire-and-forget calls.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/behavioral#chain-of-responsibility">Chain of Responsibility</a> <span class="tag freq-high">high</span></td>
+      <td>Pass a request along a handler chain; each handles, transforms, or passes on.</td>
+      <td>Middleware: HTTP pipelines, validation stacks, event bubbling, support escalation.</td>
+      <td>Handlers single-purpose and reorderable; senders decoupled from handlers.</td>
+      <td>Nothing guarantees handling; behavior emerges from chain order (document it).</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/behavioral#iterator">Iterator</a> <span class="tag freq-high">built-in</span></td>
+      <td>Traverse a collection without exposing its representation.</td>
+      <td>Both languages absorbed it: generators, <code>Symbol.iterator</code>, Python's protocol. Write custom ones for trees, pages, streams.</td>
+      <td>Uniform <code>for…of</code> over anything; lazy evaluation for free with generators.</td>
+      <td>Hand-rolled iterators are fiddly (use generators); invalidation during mutation.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/behavioral#mediator">Mediator</a> <span class="tag freq-med">med</span></td>
+      <td>Centralize many-to-many communication in one coordinator; peers know only the mediator.</td>
+      <td>A web of components each referencing each other (forms, chat rooms, aircraft + tower).</td>
+      <td>N² wires become N; peers stay reusable and testable in isolation.</td>
+      <td>The mediator can swell into a god object — split it when it does.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/behavioral#memento">Memento</a> <span class="tag freq-low">low</span></td>
+      <td>Snapshot an object's state opaquely, for later restore, without breaking encapsulation.</td>
+      <td>Undo-by-snapshot, checkpoints, crash recovery; pairs with Command.</td>
+      <td>Restore without exposing internals; simpler than inverting complex operations.</td>
+      <td>Memory-hungry for large state (snapshot deltas help); who owns the snapshots?</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/behavioral#state">State</a> <span class="tag freq-med">med</span></td>
+      <td>An object delegates behavior to a state object; transitions swap the state.</td>
+      <td>Mode-dependent behavior with real transition rules (sessions, orders, connections, documents).</td>
+      <td>Each state's logic in one class; illegal transitions have one home; kills scattered mode-<code>if</code>s.</td>
+      <td>Class-per-state overhead — in TS a discriminated union + exhaustive <code>switch</code> is often the better State pattern.</td>
+    </tr>
+    <tr>
+      <td><a href="/archive/v1/behavioral#visitor">Visitor</a> <span class="tag freq-low">low</span></td>
+      <td>Add operations over a stable object hierarchy without editing its classes (double dispatch).</td>
+      <td>Compilers/linters/exporters: many operations, fixed node types.</td>
+      <td>New operation = one new class; related traversal logic gathered in one place.</td>
+      <td>Hardest GoF pattern; adding a node type edits every visitor; TS unions + <code>switch</code> often suffice.</td>
+    </tr>
+    <tr>
+      <td>Interpreter <span class="tag freq-low">rare</span></td>
+      <td>Represent a small language's grammar as a class hierarchy; evaluate by walking it.</td>
+      <td>A tiny DSL (filters, rules, formulas) needs parsing and evaluating. Not covered in the chapters — GoF p. 243 if you meet one.</td>
+      <td>Grammar rules map one-to-one to classes; easy to extend the language.</td>
+      <td>Unwieldy past toy grammars — real needs are better served by parser libraries; that's why every modern text skips it.</td>
+    </tr>
+  </table>
+  <div class="callout warn">
+    <div class="title">The count, for the pedants (affectionately)</div>
+    <p>GoF's 23 = 5 creational + 7 structural + 11 behavioral. The chapters here cover 22 — Interpreter gets only the row above, matching Dive Into DP and Head First, which also dropped it. If an interviewer asks you to name all 23, Interpreter is the one everyone forgets. You're welcome.</p>
+  </div>
+
+  <h2 id="principles-summary">3. Principles at a glance</h2>
+  <p>Full treatment in <a href="/archive/v1/principles">Chapter 2</a>. The one-line versions, with the failure mode each guards against:</p>
+  <table>
+    <tr><th style="width:22%">Principle</th><th style="width:44%">One line</th><th style="width:34%">Guards against</th></tr>
+    <tr><td><a href="/archive/v1/principles#varies">Encapsulate what varies</a></td><td>Find the part that changes; wall it off behind an interface so change stays local.</td><td>One requirement change rippling through ten files.</td></tr>
+    <tr><td><a href="/archive/v1/principles#varies">Program to interfaces</a></td><td>Depend on what things <em>do</em>, not what they <em>are</em>.</td><td>Being welded to a specific vendor, class, or implementation detail.</td></tr>
+    <tr><td><a href="/archive/v1/principles#composition">Composition over inheritance</a></td><td>Build behavior by combining parts; inherit only true is-a with stable base classes.</td><td>Fragile base classes; subclass explosions; the banana-gorilla-jungle problem.</td></tr>
+    <tr><td><a href="/archive/v1/principles#srp">Single Responsibility (SRP)</a></td><td>One module, one reason to change.</td><td>God classes where every feature request lands in the same file.</td></tr>
+    <tr><td><a href="/archive/v1/principles#ocp">Open/Closed (OCP)</a></td><td>Add new behavior by adding code, not editing working code.</td><td>Re-testing and re-breaking the core every time a variant appears.</td></tr>
+    <tr><td><a href="/archive/v1/principles#lsp">Liskov Substitution (LSP)</a></td><td>Any subtype must be usable wherever the base type is promised — no surprises.</td><td>Subclasses that pass the type checker and break the program.</td></tr>
+    <tr><td><a href="/archive/v1/principles#isp">Interface Segregation (ISP)</a></td><td>Many small, client-shaped interfaces beat one fat one.</td><td>Implementing (and mocking) six methods to use one.</td></tr>
+    <tr><td><a href="/archive/v1/principles#dip">Dependency Inversion (DIP)</a></td><td>High-level policy and low-level detail both depend on abstractions; wire concretions at the <a href="#g-composition-root">composition root</a>.</td><td>Business logic that can't run without a real database attached.</td></tr>
+    <tr><td>DRY</td><td>Every piece of <em>knowledge</em> has one home — it's about facts, not similar-looking lines.</td><td>Fixing the same rule in four places, missing the fifth. (Beware: deduplicating coincidences couples strangers.)</td></tr>
+    <tr><td>KISS &amp; YAGNI</td><td>The simplest design that works, and no machinery for imagined futures.</td><td>Speculative abstraction — the disease patterns get blamed for.</td></tr>
+    <tr><td>Law of Demeter</td><td>Talk to your friends, not your friends' friends: <code>a.b().c().d()</code> is a coupling chain.</td><td>Changes to a stranger's internals breaking your code.</td></tr>
+    <tr><td><a href="/archive/v1/principles#judgment">Judgment</a> (the meta-principle)</td><td>Principles are forces, not laws; when they conflict — and they do — name the trade-off and choose.</td><td>Cargo-culting: applying rules where their failure mode wasn't present.</td></tr>
+  </table>
+
+  <h2 id="glossary">4. Glossary</h2>
+  <p>Terms as this site uses them, A → Z. Chapter links go to the full treatment.</p>
+  <table>
+    <tr><th style="width:22%">Term</th><th>Meaning</th></tr>
+    <tr><td>Abstract class / method</td><td>A class that can't be instantiated, existing to be extended; abstract methods are its holes subclasses must fill. TS: <code>abstract</code>; Python: <code>ABC</code> + <code>@abstractmethod</code>.</td></tr>
+    <tr><td>ACID</td><td>Atomicity, Consistency, Isolation, Durability — a database transaction's promises. The load-bearing letters are A (all-or-nothing) and I (concurrent transactions don't see each other's partial work). <a href="/archive/v1/data-intensive#transactions">Ch. 6 §5</a>.</td></tr>
+    <tr><td>Aggregation vs. composition (UML)</td><td>Both are has-a. Aggregation: the part outlives the whole (a team and its players). Composition: the part dies with the whole (a house and its rooms).</td></tr>
+    <tr><td>Composition (objects)</td><td>Building behavior by holding and delegating to other objects, rather than inheriting it. The course's single most load-bearing idea. <a href="/archive/v1/principles#composition">Ch. 2 §2</a>.</td></tr>
+    <tr><td id="g-composition-root">Composition root</td><td>The one place (usually <code>main()</code>) where concrete objects are created and wired together. Everything below it receives dependencies; nothing below it does its own <code>new</code>-ing of services.</td></tr>
+    <tr><td>Coupling / cohesion</td><td>Coupling: how much modules know about each other (want: low). Cohesion: how much a module's contents belong together (want: high). Nearly every principle is a strategy for trading these well.</td></tr>
+    <tr><td>Dependency injection (DI)</td><td>Receiving your dependencies (as constructor params, usually) instead of constructing or importing them yourself. No framework required — it's just "take it as a parameter." <a href="/archive/v1/foundations#di">Ch. 1</a>.</td></tr>
+    <tr><td>Discriminated union</td><td>TS idiom: a union of object types sharing a literal tag (<code>kind: "circle" | "square"</code>), enabling exhaustive <code>switch</code>es the compiler checks. The functional rival to State and Visitor.</td></tr>
+    <tr><td>Double dispatch</td><td>Choosing behavior based on the runtime types of <em>two</em> objects, in languages that only dispatch on one. The trick inside <a href="/archive/v1/behavioral#visitor">Visitor</a>: <code>node.accept(visitor)</code> → <code>visitor.visitCircle(this)</code>.</td></tr>
+    <tr><td>Duck typing / structural typing</td><td>Compatibility by shape ("has the right methods") rather than by declared name. Python does it at runtime (duck), TS at compile time (structural), Java neither (nominal). Why <code>implements</code> is often optional in your languages. <a href="/archive/v1/foundations#interfaces">Ch. 1</a>.</td></tr>
+    <tr><td>Encapsulation</td><td>Bundling state with the operations on it and hiding the representation, so invariants can't be broken from outside. <a href="/archive/v1/foundations#encapsulation">Ch. 1</a>.</td></tr>
+    <tr><td>Eventual consistency</td><td>The guarantee that replicas converge <em>if writes stop</em> — i.e., a promise about the destination, none about the journey. <a href="/archive/v1/data-intensive#replication-partitioning">Ch. 6 §4</a>.</td></tr>
+    <tr><td>Fault vs. failure</td><td>Fault: a component misbehaves. Failure: the system stops delivering its service. Reliability = absorbing faults before they become failures. <a href="/archive/v1/data-intensive#three-words">Ch. 6 §1</a>.</td></tr>
+    <tr><td>Idempotent</td><td>Safe to apply more than once: <code>f(f(x)) = f(x)</code>. The property that makes retries safe, which makes it the most valuable adjective in distributed systems.</td></tr>
+    <tr><td>Interface</td><td>A named contract of capabilities with no implementation — "a Props type for behavior." TS: <code>interface</code>; Python: <code>Protocol</code> (structural) or ABC (nominal). <a href="/archive/v1/foundations#interfaces">Ch. 1</a>.</td></tr>
+    <tr><td>Invariant</td><td>A condition that must always hold for an object to be valid ("balance ≥ 0"). Encapsulation exists to give invariants a single guarded door.</td></tr>
+    <tr><td>Isolation level</td><td>How much of ACID's I you actually get: read committed &lt; snapshot isolation &lt; serializable, each permitting named anomalies the next one forbids. <a href="/archive/v1/data-intensive#transactions">Ch. 6 §5</a>.</td></tr>
+    <tr><td>LSM-tree / B-tree</td><td>The two data structures under nearly every database: append-then-compact logs (write-optimized) vs. update-in-place sorted pages (read-predictable). <a href="/archive/v1/data-intensive#storage-encoding">Ch. 6 §3</a>.</td></tr>
+    <tr><td>Percentile (p95, p99)</td><td>The value below which that percentage of samples fall; p99 latency = the experience of your unluckiest 1%. Averages hide what percentiles reveal. <a href="/archive/v1/data-intensive#three-words">Ch. 6 §1</a>.</td></tr>
+    <tr><td>Polymorphism</td><td>One call site, many behaviors, chosen by the receiver's actual type. The mechanism that lets "program to an interface" work. <a href="/archive/v1/foundations#polymorphism">Ch. 1</a>.</td></tr>
+    <tr><td>Replication lag</td><td>The delay before a follower reflects the leader's writes — the gap where reads serve the past. <a href="/archive/v1/data-intensive#replication-partitioning">Ch. 6 §4</a>.</td></tr>
+    <tr><td>Seam</td><td>A place where behavior can be changed without editing surrounding code — an interface boundary, an injected dependency, a factory. What this course actually teaches you to see. (Term from Feathers, <em>Working Effectively with Legacy Code</em>.)</td></tr>
+    <tr><td>Side effect</td><td>Any observable change beyond returning a value: mutation, I/O, logging. Not evil — just something to <em>place deliberately</em>, usually at the edges.</td></tr>
+    <tr><td>State machine</td><td>A system defined by explicit states and legal transitions between them. The <a href="/archive/v1/behavioral#state">State pattern</a> is one encoding; a discriminated union is another.</td></tr>
+    <tr><td>UML</td><td>The boxes-and-arrows notation the books use. You need maybe six symbols: the class box, inheritance (▷), implementation (dashed ▷), association (→), aggregation (◇), composition (◆). <a href="/archive/v1/principles#uml">Ch. 2 §4</a>.</td></tr>
+    <tr><td>Write-ahead log (WAL)</td><td>Append the intent to a log <em>before</em> applying it, so a crash mid-operation can be recovered by replay. <a href="/archive/v1/behavioral#command">Command</a> wearing a systems hat. <a href="/archive/v1/data-intensive#patterns-at-scale">Ch. 6 §6</a>.</td></tr>
+    <tr><td>Write skew</td><td>Two transactions each check a condition, both pass, both write — and together violate the rule neither violated alone. The anomaly most defaults don't stop. <a href="/archive/v1/data-intensive#transactions">Ch. 6 §5</a>.</td></tr>
+  </table>
+
+  <h2 id="further-reading">5. The further-reading shelf</h2>
+  <p>For Week 23's "pick one" and for the months after Week 26. Ordered roughly by what should come next:</p>
+  <table>
+    <tr><th style="width:30%">Book</th><th>Why it's on the shelf</th></tr>
+    <tr><td><strong>A Philosophy of Software Design</strong> — John Ousterhout</td><td><strong>Read first after this course.</strong> Short, opinionated, and the perfect counterweight: where GoF gives you named structures, Ousterhout gives you the underlying physics — deep vs. shallow modules, information hiding, complexity as the enemy. It will make you <em>delete</em> some patterns, correctly.</td></tr>
+    <tr><td><strong>Refactoring</strong>, 2nd ed. — Martin Fowler</td><td>The JavaScript edition. Patterns are destinations; refactoring is the safe, step-by-step transport. Pairs exactly with the project track's "refactor toward the pattern when it hurts" method.</td></tr>
+    <tr><td><strong>Working Effectively with Legacy Code</strong> — Michael Feathers</td><td>Where the word "seam" comes from. The manual for applying everything you've learned to code that already exists and has no tests — i.e., every real job.</td></tr>
+    <tr><td><strong>Game Programming Patterns</strong> — Robert Nystrom (free online)</td><td>The most enjoyable pattern book ever written. Re-derives GoF from a game developer's needs, plus patterns GoF missed (Object Pool, Update Loop). Read it as dessert.</td></tr>
+    <tr><td><strong>Learning Domain-Driven Design</strong> — Vlad Khononov, then <strong>Domain-Driven Design</strong> — Eric Evans</td><td>The next zoom level between patterns and DDIA: how to carve a business domain into bounded contexts and aggregates. Khononov is the accessible on-ramp; Evans is the dense source.</td></tr>
+    <tr><td><strong>Patterns of Enterprise Application Architecture</strong> — Martin Fowler</td><td>Where Repository, Unit of Work, Active Record, and Data Mapper come from — the vocabulary of every ORM argument you'll ever witness. Dated examples, evergreen catalog.</td></tr>
+    <tr><td><strong>Grokking Simplicity</strong> — Eric Normand</td><td>The mirror-image book: functional design (actions vs. calculations vs. data, immutability discipline) treated with pattern-book seriousness. Validates and sharpens the instincts you brought <em>into</em> this course.</td></tr>
+    <tr><td><strong>Effective TypeScript</strong>, 2nd ed. — Dan Vanderkam · <strong>Fluent Python</strong>, 2nd ed. — Luciano Ramalho</td><td>The two "write it like a native" books. Fluent Python's chapters on protocols, descriptors, and design-patterns-with-functions are the best Python companion to this course in print.</td></tr>
+    <tr><td><strong>Understanding Distributed Systems</strong> — Roberto Vitillo</td><td>If DDIA's chapters 8–9 left you wanting a gentler second pass over the distributed half, this is it — shorter, more engineering-flavored, less encyclopedic.</td></tr>
+    <tr><td><strong>refactoring.guru</strong> (site) · <strong>patterns.dev</strong> (site)</td><td>Your primary text's free online home, and the React/JS-flavored modern-web pattern catalog — good for connecting this course back to your frontend life.</td></tr>
+  </table>
+  <div class="callout plain">
+    <div class="title">In plain English</div>
+    <p>This course taught you joinery (patterns), what makes furniture good (principles), and how barns stand up (DDIA). The shelf continues each thread: Ousterhout on <em>taste</em>, Fowler and Feathers on <em>renovating without collapsing the house</em>, DDD on <em>drawing the property lines</em>, and Normand on the woodworking tradition you originally came from. Don't read them all — pick the one that names the itch you currently have.</p>
+  </div>
+
+  <div class="page-nav">
+    <a href="/archive/v1/projects"><span class="dir">Previous</span><br><span class="label">← Ch. 7 — The Project Track</span></a>
+    <a href="/archive/v1/"><span class="dir">Up</span><br><span class="label">Back to the start →</span></a>
+  </div>
+</main>
+
+<footer class="site">
+  Design Patterns for Dummies · <a href="/archive/v1/">home</a> · <a href="/archive/v1/reference">reference</a>
+</footer>
+</body>
+</html>

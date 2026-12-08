@@ -5,29 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ch. 7 — The Project Track — Design Patterns for Dummies</title>
 <meta name="description" content="Three mini-projects and a capstone that turn design patterns from trivia into judgment: Taskline, Componentry, Patternboard, and a production-shaped backend service.">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/archive/v1/styles.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
 </head>
 <body>
 <header class="site">
   <div class="inner">
-    <a class="logo" href="/">DP<span>4</span>D</a>
+    <a class="logo" href="/archive/v1/">DP<span>4</span>D</a>
     <nav class="main">
-      <a href="/">Home</a>
-      <a href="/schedule">Schedule</a>
-      <a href="/foundations">1 · Foundations</a>
-      <a href="/principles">2 · Principles</a>
-      <a href="/creational">3 · Creational</a>
-      <a href="/structural">4 · Structural</a>
-      <a href="/behavioral">5 · Behavioral</a>
-      <a href="/data-intensive">6 · Data</a>
-      <a href="/projects" class="active">7 · Projects</a>
-      <a href="/reference">Reference</a>
+      <a href="/archive/v1/">Home</a>
+      <a href="/archive/v1/schedule">Schedule</a>
+      <a href="/archive/v1/foundations">1 · Foundations</a>
+      <a href="/archive/v1/principles">2 · Principles</a>
+      <a href="/archive/v1/creational">3 · Creational</a>
+      <a href="/archive/v1/structural">4 · Structural</a>
+      <a href="/archive/v1/behavioral">5 · Behavioral</a>
+      <a href="/archive/v1/data-intensive">6 · Data</a>
+      <a href="/archive/v1/projects" class="active">7 · Projects</a>
+      <a href="/archive/v1/reference">Reference</a>
     </nav>
   </div>
 </header>
 
 <main>
+  <div class="callout warn"><div class="title">Archived · v1</div><p>This is the original version of the course (GoF-centred, written for a React developer new to OOP), kept as it was on 2026-12-08. The current course lives at <a href="/">the home page</a>.</p></div>
   <div class="kicker">Chapter 7 · Weeks 4–26, alongside everything</div>
   <h1>The Project Track</h1>
   <p class="lede">Patterns learned without a codebase to hurt you are trivia. This track gives you <strong>one growing body of work</strong> — three mini-projects and a capstone — where every pattern arrives as the answer to a pain you have personally felt the week before.</p>
@@ -82,10 +83,10 @@
   <p>Taskline stays alive as the creational-patterns gym. Each week's patterns land on a real pain the Week-4 version is guaranteed to have:</p>
   <table>
     <tr><th>Week</th><th>Refactor</th><th>Pattern</th></tr>
-    <tr><td>5</td><td>The three output formats are probably an <code>if/else</code> in the middle of command logic. Extract a <code>Renderer</code> interface; route creation through a factory keyed on <code>--format</code>. Adding a fourth format must touch zero command code.</td><td><a href="/creational#factory-method">Factory Method</a></td></tr>
-    <tr><td>6</td><td>The <code>report</code> command grows filters (by tag, date range, status) that combine. Replace the argument spaghetti with a fluent <code>ReportBuilder</code>; make <code>build()</code> validate cross-field rules (a date range needs both ends).</td><td><a href="/creational#builder">Builder</a></td></tr>
-    <tr><td>7</td><td>Config is probably read wherever it's needed (a de-facto singleton). Load it <em>once</em> at the entry point into an immutable object and pass it down explicitly. Feel how tests simplify.</td><td><a href="/creational#singleton">Singleton</a> → <a href="/foundations#di">DI</a></td></tr>
-    <tr><td>13 (revisit)</td><td>That undo you hand-rolled in Week 4? Now you know its real name. Rebuild it with command objects and compare with what you improvised.</td><td><a href="/behavioral#command">Command</a></td></tr>
+    <tr><td>5</td><td>The three output formats are probably an <code>if/else</code> in the middle of command logic. Extract a <code>Renderer</code> interface; route creation through a factory keyed on <code>--format</code>. Adding a fourth format must touch zero command code.</td><td><a href="/archive/v1/creational#factory-method">Factory Method</a></td></tr>
+    <tr><td>6</td><td>The <code>report</code> command grows filters (by tag, date range, status) that combine. Replace the argument spaghetti with a fluent <code>ReportBuilder</code>; make <code>build()</code> validate cross-field rules (a date range needs both ends).</td><td><a href="/archive/v1/creational#builder">Builder</a></td></tr>
+    <tr><td>7</td><td>Config is probably read wherever it's needed (a de-facto singleton). Load it <em>once</em> at the entry point into an immutable object and pass it down explicitly. Feel how tests simplify.</td><td><a href="/archive/v1/creational#singleton">Singleton</a> → <a href="/archive/v1/foundations#di">DI</a></td></tr>
+    <tr><td>13 (revisit)</td><td>That undo you hand-rolled in Week 4? Now you know its real name. Rebuild it with command objects and compare with what you improvised.</td><td><a href="/archive/v1/behavioral#command">Command</a></td></tr>
   </table>
   <div class="callout react">
     <div class="title">In your React world</div>
@@ -124,12 +125,12 @@ await render(report, new HtmlTarget());      // or MarkdownTarget, TerminalTarge
   <h3>The pattern calendar</h3>
   <table>
     <tr><th>Week</th><th>Milestone</th><th>Pattern</th></tr>
-    <tr><td>7</td><td>Scaffold: component interfaces + a factory-driven registry so layouts can be declared as data.</td><td><a href="/creational#factory-method">Factories</a></td></tr>
-    <tr><td>8</td><td>Wrap both external data libs behind a <code>DataSource</code> interface the core owns. Swap one lib for another in a single file to prove it worked. Expose one <code>renderReport()</code> facade for the 90% use case.</td><td><a href="/structural#adapter">Adapter</a>, <a href="/structural#facade">Facade</a></td></tr>
-    <tr><td>9</td><td>The layout tree: sections/tables/text as one uniform hierarchy. Then caching + logging as wrappers around any <code>DataSource</code>.</td><td><a href="/structural#composite">Composite</a>, <a href="/structural#decorator">Decorator</a></td></tr>
-    <tr><td>10</td><td>The big one: components (abstraction) × render targets (implementation) as two independent axes. This is where Bridge stops being the confusing pattern and becomes the obvious one. Add lazy asset loading via a stand-in object.</td><td><a href="/structural#bridge">Bridge</a>, <a href="/structural#proxy">Proxy</a></td></tr>
-    <tr><td>11</td><td>Share formatting/style objects across thousands of table cells; measure memory before and after so the win is real, not theoretical. Finish the milestone.</td><td><a href="/structural#flyweight">Flyweight</a></td></tr>
-    <tr><td>12</td><td>Sorting/filtering on tables become swappable, typed functions.</td><td><a href="/behavioral#strategy">Strategy</a></td></tr>
+    <tr><td>7</td><td>Scaffold: component interfaces + a factory-driven registry so layouts can be declared as data.</td><td><a href="/archive/v1/creational#factory-method">Factories</a></td></tr>
+    <tr><td>8</td><td>Wrap both external data libs behind a <code>DataSource</code> interface the core owns. Swap one lib for another in a single file to prove it worked. Expose one <code>renderReport()</code> facade for the 90% use case.</td><td><a href="/archive/v1/structural#adapter">Adapter</a>, <a href="/archive/v1/structural#facade">Facade</a></td></tr>
+    <tr><td>9</td><td>The layout tree: sections/tables/text as one uniform hierarchy. Then caching + logging as wrappers around any <code>DataSource</code>.</td><td><a href="/archive/v1/structural#composite">Composite</a>, <a href="/archive/v1/structural#decorator">Decorator</a></td></tr>
+    <tr><td>10</td><td>The big one: components (abstraction) × render targets (implementation) as two independent axes. This is where Bridge stops being the confusing pattern and becomes the obvious one. Add lazy asset loading via a stand-in object.</td><td><a href="/archive/v1/structural#bridge">Bridge</a>, <a href="/archive/v1/structural#proxy">Proxy</a></td></tr>
+    <tr><td>11</td><td>Share formatting/style objects across thousands of table cells; measure memory before and after so the win is real, not theoretical. Finish the milestone.</td><td><a href="/archive/v1/structural#flyweight">Flyweight</a></td></tr>
+    <tr><td>12</td><td>Sorting/filtering on tables become swappable, typed functions.</td><td><a href="/archive/v1/behavioral#strategy">Strategy</a></td></tr>
   </table>
   <div class="callout react">
     <div class="title">In your React world</div>
@@ -155,12 +156,12 @@ await render(report, new HtmlTarget());      // or MarkdownTarget, TerminalTarge
   <h3>The pattern calendar</h3>
   <table>
     <tr><th>Week</th><th>Milestone</th><th>Pattern</th></tr>
-    <tr><td>13</td><td>Event bus with typed topics; operations as objects with <code>apply()</code>/<code>invert()</code>; command-based undo.</td><td><a href="/behavioral#observer">Observer</a>, <a href="/behavioral#command">Command</a></td></tr>
-    <tr><td>14</td><td>Session lifecycle as a state machine — compare a State-pattern version against a discriminated-union-plus-<code>switch</code> version in TS and keep the better one <em>on evidence</em>. Operation log becomes a real iterable (generators).</td><td><a href="/behavioral#state">State</a>, <a href="/behavioral#iterator">Iterator</a></td></tr>
-    <tr><td>15</td><td>The pipeline: validate/authorize/rate-limit/apply as chained middleware. Sessions stop talking to each other directly — a board coordinator mediates.</td><td><a href="/behavioral#chain-of-responsibility">Chain of Responsibility</a>, <a href="/behavioral#mediator">Mediator</a></td></tr>
-    <tr><td>16</td><td>Snapshot-based undo via opaque board mementos; the undo bake-off memo. If feeling brave: an operation-tree walker that computes board statistics without touching operation classes.</td><td><a href="/behavioral#memento">Memento</a>, <a href="/behavioral#visitor">Visitor</a></td></tr>
+    <tr><td>13</td><td>Event bus with typed topics; operations as objects with <code>apply()</code>/<code>invert()</code>; command-based undo.</td><td><a href="/archive/v1/behavioral#observer">Observer</a>, <a href="/archive/v1/behavioral#command">Command</a></td></tr>
+    <tr><td>14</td><td>Session lifecycle as a state machine — compare a State-pattern version against a discriminated-union-plus-<code>switch</code> version in TS and keep the better one <em>on evidence</em>. Operation log becomes a real iterable (generators).</td><td><a href="/archive/v1/behavioral#state">State</a>, <a href="/archive/v1/behavioral#iterator">Iterator</a></td></tr>
+    <tr><td>15</td><td>The pipeline: validate/authorize/rate-limit/apply as chained middleware. Sessions stop talking to each other directly — a board coordinator mediates.</td><td><a href="/archive/v1/behavioral#chain-of-responsibility">Chain of Responsibility</a>, <a href="/archive/v1/behavioral#mediator">Mediator</a></td></tr>
+    <tr><td>16</td><td>Snapshot-based undo via opaque board mementos; the undo bake-off memo. If feeling brave: an operation-tree walker that computes board statistics without touching operation classes.</td><td><a href="/archive/v1/behavioral#memento">Memento</a>, <a href="/archive/v1/behavioral#visitor">Visitor</a></td></tr>
     <tr><td>17</td><td>Full pattern inventory of the codebase — label every pattern used <em>and every place you chose not to use one</em>. This inventory is the Phase 4 deliverable.</td><td>All of them</td></tr>
-    <tr><td>18–22</td><td>DDIA lab rat: latency percentiles + fault injection (wk 18), model the data three ways (wk 19), persist the operation log with TinyKV (wk 20), leader/follower replication of the log across two processes (wk 21).</td><td><a href="/data-intensive">Chapter 6</a></td></tr>
+    <tr><td>18–22</td><td>DDIA lab rat: latency percentiles + fault injection (wk 18), model the data three ways (wk 19), persist the operation log with TinyKV (wk 20), leader/follower replication of the log across two processes (wk 21).</td><td><a href="/archive/v1/data-intensive">Chapter 6</a></td></tr>
   </table>
   <div class="callout plain">
     <div class="title">In plain English</div>
@@ -210,16 +211,16 @@ await render(report, new HtmlTarget());      // or MarkdownTarget, TerminalTarge
 
   <hr>
   <h2>After Week 26</h2>
-  <p>The <a href="/schedule">schedule</a>'s final week sends you back to your Week-4 Taskline with six months of hindsight, then on to the <a href="/reference#further-reading">further-reading shelf</a>. If the course worked, the change isn't that you now use more patterns — it's that you can look at any codebase, including your old one, and see <em>where the seams should be</em>, whether or not a named pattern lives there.</p>
+  <p>The <a href="/archive/v1/schedule">schedule</a>'s final week sends you back to your Week-4 Taskline with six months of hindsight, then on to the <a href="/archive/v1/reference#further-reading">further-reading shelf</a>. If the course worked, the change isn't that you now use more patterns — it's that you can look at any codebase, including your old one, and see <em>where the seams should be</em>, whether or not a named pattern lives there.</p>
 
   <div class="page-nav">
-    <a href="/data-intensive"><span class="dir">Previous</span><br><span class="label">← Ch. 6 — Design in the Large</span></a>
-    <a href="/reference"><span class="dir">Next</span><br><span class="label">The Reference →</span></a>
+    <a href="/archive/v1/data-intensive"><span class="dir">Previous</span><br><span class="label">← Ch. 6 — Design in the Large</span></a>
+    <a href="/archive/v1/reference"><span class="dir">Next</span><br><span class="label">The Reference →</span></a>
   </div>
 </main>
 
 <footer class="site">
-  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+  Design Patterns for Dummies · <a href="/archive/v1/">home</a> · <a href="/archive/v1/reference">reference</a>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>

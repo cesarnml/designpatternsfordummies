@@ -5,29 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ch. 1 — Foundations: OOP for React Developers — Design Patterns for Dummies</title>
 <meta name="description" content="Objects, classes, encapsulation, interfaces, inheritance, and polymorphism — explained from a React/functional TypeScript background, with Python side by side.">
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/archive/v1/styles.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css">
 </head>
 <body>
 <header class="site">
   <div class="inner">
-    <a class="logo" href="/">DP<span>4</span>D</a>
+    <a class="logo" href="/archive/v1/">DP<span>4</span>D</a>
     <nav class="main">
-      <a href="/">Home</a>
-      <a href="/schedule">Schedule</a>
-      <a href="/foundations" class="active">1 · Foundations</a>
-      <a href="/principles">2 · Principles</a>
-      <a href="/creational">3 · Creational</a>
-      <a href="/structural">4 · Structural</a>
-      <a href="/behavioral">5 · Behavioral</a>
-      <a href="/data-intensive">6 · Data</a>
-      <a href="/projects">7 · Projects</a>
-      <a href="/reference">Reference</a>
+      <a href="/archive/v1/">Home</a>
+      <a href="/archive/v1/schedule">Schedule</a>
+      <a href="/archive/v1/foundations" class="active">1 · Foundations</a>
+      <a href="/archive/v1/principles">2 · Principles</a>
+      <a href="/archive/v1/creational">3 · Creational</a>
+      <a href="/archive/v1/structural">4 · Structural</a>
+      <a href="/archive/v1/behavioral">5 · Behavioral</a>
+      <a href="/archive/v1/data-intensive">6 · Data</a>
+      <a href="/archive/v1/projects">7 · Projects</a>
+      <a href="/archive/v1/reference">Reference</a>
     </nav>
   </div>
 </header>
 
 <main>
+  <div class="callout warn"><div class="title">Archived · v1</div><p>This is the original version of the course (GoF-centred, written for a React developer new to OOP), kept as it was on 2026-12-08. The current course lives at <a href="/">the home page</a>.</p></div>
   <div class="kicker">Chapter 1 · Weeks 1–2</div>
   <h1>Foundations: OOP for React Developers</h1>
   <p class="lede">You already know most of this — under different names. This chapter maps objects, classes, interfaces, and polymorphism onto the closures, props, and callbacks you use every day, in TypeScript and Python simultaneously.</p>
@@ -221,7 +222,7 @@ class FileStorage(Storage):             # must inherit and implement, or
   </div>
 
   <h2 id="inheritance">6. Inheritance mechanics</h2>
-  <p>Inheritance lets a class reuse and extend another. You need to <em>read</em> it fluently because the books use it everywhere — even though modern practice (and <a href="/principles">Chapter 2</a>) says to reach for composition first.</p>
+  <p>Inheritance lets a class reuse and extend another. You need to <em>read</em> it fluently because the books use it everywhere — even though modern practice (and <a href="/archive/v1/principles">Chapter 2</a>) says to reach for composition first.</p>
   <div><span class="code-label ts">TypeScript</span></div>
   <pre><code class="language-ts">abstract class Notification {
   constructor(protected recipient: string) {}   // protected: subclasses may read
@@ -264,7 +265,7 @@ class SmsNotification(Notification):
         return "sms"
     def format(self, body: str) -> str:
         return body[:160]</code></pre>
-  <p>Key mechanics: <code>extends</code>/parentheses declare the parent; <code>super()</code> reaches the parent's version; <code>protected</code> (TS) means "visible to subclasses but not outsiders"; <code>abstract</code> means "subclass must fill this in." Notice the shape of <code>send()</code>: the parent owns the skeleton, children fill in the steps. Remember that shape — it returns as the <a href="/behavioral#template-method">Template Method</a> pattern.</p>
+  <p>Key mechanics: <code>extends</code>/parentheses declare the parent; <code>super()</code> reaches the parent's version; <code>protected</code> (TS) means "visible to subclasses but not outsiders"; <code>abstract</code> means "subclass must fill this in." Notice the shape of <code>send()</code>: the parent owns the skeleton, children fill in the steps. Remember that shape — it returns as the <a href="/archive/v1/behavioral#template-method">Template Method</a> pattern.</p>
   <div class="callout warn">
     <div class="title">A warning you'll hear again</div>
     <p>Inheritance is the strongest coupling two classes can have: children depend on parents' internals, and a parent change ripples into every descendant. It's the right tool for genuine "is-a, forever" relationships and framework hook points — and the wrong tool for most code reuse. Chapter 2 makes this precise.</p>
@@ -281,8 +282,8 @@ class SmsNotification(Notification):
 for (const n of outbox) n.send("Server on fire");
 // [email] to ada@example.com: &lt;html&gt;Server on fire&lt;/html&gt;
 // [sms] to +15550100: Server on fire</code></pre>
-  <p>The loop contains no <code>if (type === "email")</code>. Each object carries its own behavior, so <em>dispatch happens by construction, not by branching</em>. To add a Slack notification, you write one new class — the loop, and everything like it, is untouched. That property has a name (<a href="/principles#ocp">Open/Closed</a>) and most of the 23 patterns exist to create it in different situations.</p>
-  <p>Contrast the functional alternative you'd write today: a discriminated union plus a <code>switch</code>. That centralizes behavior by <em>operation</em> (easy to add operations, hard to add variants); polymorphism centralizes by <em>variant</em> (easy to add variants, hard to add operations). Neither wins universally — knowing which axis of your program changes more often <em>is</em> the design decision. This tension is called the <em>expression problem</em>, and it resurfaces at <a href="/behavioral#visitor">Visitor</a>.</p>
+  <p>The loop contains no <code>if (type === "email")</code>. Each object carries its own behavior, so <em>dispatch happens by construction, not by branching</em>. To add a Slack notification, you write one new class — the loop, and everything like it, is untouched. That property has a name (<a href="/archive/v1/principles#ocp">Open/Closed</a>) and most of the 23 patterns exist to create it in different situations.</p>
+  <p>Contrast the functional alternative you'd write today: a discriminated union plus a <code>switch</code>. That centralizes behavior by <em>operation</em> (easy to add operations, hard to add variants); polymorphism centralizes by <em>variant</em> (easy to add variants, hard to add operations). Neither wins universally — knowing which axis of your program changes more often <em>is</em> the design decision. This tension is called the <em>expression problem</em>, and it resurfaces at <a href="/archive/v1/behavioral#visitor">Visitor</a>.</p>
   <div class="callout plain">
     <div class="title">In plain English</div>
     <p>Polymorphism means you can shout "everyone, send!" at a mixed crowd and each member does it their own way — the emailer emails, the texter texts. You don't check IDs and give per-person instructions. New kinds of members can join the crowd forever without your announcement changing.</p>
@@ -318,16 +319,16 @@ const test = new ReportService(new MemoryStorage(), new FakeNotification());</co
   <p>Keep this table nearby all six months. Most patterns have a functional cousin you already use; the OO version earns its keep when the strategy needs <em>state, multiple related methods, or a lifecycle</em>.</p>
   <table>
     <tr><th>You know it as…</th><th>OO name</th><th>The OO version adds…</th></tr>
-    <tr><td>Callback / function prop</td><td><a href="/behavioral#strategy">Strategy</a></td><td>Named contract; several related methods; swappable state</td></tr>
-    <tr><td>Higher-order component / function wrapper</td><td><a href="/structural#decorator">Decorator</a></td><td>Stacking at runtime; same interface in and out</td></tr>
-    <tr><td>Event emitter / <code>addEventListener</code></td><td><a href="/behavioral#observer">Observer</a></td><td>Explicit subscribe/unsubscribe lifecycle</td></tr>
-    <tr><td>Redux action + dispatch</td><td><a href="/behavioral#command">Command</a></td><td>Undo, queueing, logging as first-class objects</td></tr>
-    <tr><td>Express/Koa middleware</td><td><a href="/behavioral#chain-of-responsibility">Chain of Responsibility</a></td><td>Handlers that decide to handle or pass along</td></tr>
-    <tr><td>Generator / <code>for…of</code></td><td><a href="/behavioral#iterator">Iterator</a></td><td>(Nothing — the languages absorbed this one)</td></tr>
-    <tr><td>Discriminated union + <code>switch</code></td><td><a href="/behavioral#state">State</a> / <a href="/behavioral#visitor">Visitor</a></td><td>Behavior attached to variants; open to new variants</td></tr>
-    <tr><td>Module with memoized instance</td><td><a href="/creational#singleton">Singleton</a></td><td>(Mostly regret — see the pattern's cons)</td></tr>
-    <tr><td>Factory function</td><td><a href="/creational#factory-method">Factory Method</a></td><td>Subclasses choose what gets created</td></tr>
-    <tr><td>API client wrapper module</td><td><a href="/structural#facade">Facade</a></td><td>One simple face over a messy subsystem</td></tr>
+    <tr><td>Callback / function prop</td><td><a href="/archive/v1/behavioral#strategy">Strategy</a></td><td>Named contract; several related methods; swappable state</td></tr>
+    <tr><td>Higher-order component / function wrapper</td><td><a href="/archive/v1/structural#decorator">Decorator</a></td><td>Stacking at runtime; same interface in and out</td></tr>
+    <tr><td>Event emitter / <code>addEventListener</code></td><td><a href="/archive/v1/behavioral#observer">Observer</a></td><td>Explicit subscribe/unsubscribe lifecycle</td></tr>
+    <tr><td>Redux action + dispatch</td><td><a href="/archive/v1/behavioral#command">Command</a></td><td>Undo, queueing, logging as first-class objects</td></tr>
+    <tr><td>Express/Koa middleware</td><td><a href="/archive/v1/behavioral#chain-of-responsibility">Chain of Responsibility</a></td><td>Handlers that decide to handle or pass along</td></tr>
+    <tr><td>Generator / <code>for…of</code></td><td><a href="/archive/v1/behavioral#iterator">Iterator</a></td><td>(Nothing — the languages absorbed this one)</td></tr>
+    <tr><td>Discriminated union + <code>switch</code></td><td><a href="/archive/v1/behavioral#state">State</a> / <a href="/archive/v1/behavioral#visitor">Visitor</a></td><td>Behavior attached to variants; open to new variants</td></tr>
+    <tr><td>Module with memoized instance</td><td><a href="/archive/v1/creational#singleton">Singleton</a></td><td>(Mostly regret — see the pattern's cons)</td></tr>
+    <tr><td>Factory function</td><td><a href="/archive/v1/creational#factory-method">Factory Method</a></td><td>Subclasses choose what gets created</td></tr>
+    <tr><td>API client wrapper module</td><td><a href="/archive/v1/structural#facade">Facade</a></td><td>One simple face over a messy subsystem</td></tr>
   </table>
   <div class="callout plain">
     <div class="title">In plain English</div>
@@ -340,13 +341,13 @@ const test = new ReportService(new MemoryStorage(), new FakeNotification());</co
   </div>
 
   <div class="page-nav">
-    <a href="/schedule"><span class="dir">Previous</span><br><span class="label">← The Schedule</span></a>
-    <a href="/principles"><span class="dir">Next</span><br><span class="label">Ch. 2 — Design Principles →</span></a>
+    <a href="/archive/v1/schedule"><span class="dir">Previous</span><br><span class="label">← The Schedule</span></a>
+    <a href="/archive/v1/principles"><span class="dir">Next</span><br><span class="label">Ch. 2 — Design Principles →</span></a>
   </div>
 </main>
 
 <footer class="site">
-  Design Patterns for Dummies · <a href="/">home</a> · <a href="/reference">reference</a>
+  Design Patterns for Dummies · <a href="/archive/v1/">home</a> · <a href="/archive/v1/reference">reference</a>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js" defer></script>
