@@ -241,18 +241,24 @@ The v1 site is preserved, browsable, at `/archive/v1/` (git tag `v1-site`). v2 p
 |---|---|---|
 | `/` | Home | Premise, what you already know (mapped to chapters), weekly loop, hand-coding rule, books, what "done" looks like |
 | `/schedule` | Schedule | Weekly rhythm + 26 week cards (Mon–Sat, deliverables), anchors `#w1`–`#w26`, `#phase-1`–`#phase-6` |
-| `/toolkit` | Toolkit | Ledger, pay-now vs. defer, volatility check, smells, agent checklist + Son of Anton gates, design note / ADR / field note templates, rejections log |
+| `/toolkit` | Toolkit | Ledger, pay-now vs. defer, volatility check, smells, agent checklist + review depth by risk + Son of Anton gates, design note / ADR / field note templates, rejections log |
 | `/complexity` | Phase 1 | Ousterhout, simplicity, YAGNI, evolutionary design, debt, git archaeology |
 | `/objects` | Phase 2 | POODR, dependencies, duck types, composition, functional core, smells, testing, patterns as vocabulary, ✋ tone engine |
 | `/architecture` | Phase 3 | Ports and adapters, Cosmic Python patterns, DDD, context maps, TMDB → TheTVDB case, branch by abstraction, characteristics, styles, fitness functions, `api.ts` lab |
 | `/data` | Phase 4 | DDIA 2e ch. 1–14, ✋ KV store, ✋ leader/follower, outbox, patterns at scale |
 | `/reliability` | Phase 5 | Stability patterns, retries, queues and Little's Law, sensors, parallel run, toggles, Tidy First?, review, threat modelling |
-| `/tracks` | Phase 6 | MediaClaw milestones, Thai app (Ling teardown, product stance, TTS, domain, milestones), archive cases, capstone |
+| `/tracks` | Phase 6 | MediaClaw milestones, Thai app (Ling teardown, product stance, TTS, domain, milestones, one core / two products), archive cases, capstone, side projects as design katas |
 | `/patterns` | Catalog | 23 GoF recognition cards + architecture and data patterns, confusable pairs, recognition drill |
 | `/reference` | Reference | Glossary, named laws, books, essays shelf, talks |
 
 ## 10. Open questions
 1. ~~Days per week~~: settled at 6 days, 25–30 h/week.
-2. Thai app ship target: App Store by week 25, or public TestFlight with App Store after the course?
+2. Thai app ship target: App Store by week 25, or public TestFlight with App Store after the course? And which Thai product ships at week 25: the lesson app or a KhunSpeak MVP (phonetic subtitles from a local video file)? Both reuse the same domain core; decide at week 24 on evidence (`/tracks#one-core`).
 3. Which MediaClaw roadmap items are next, so labs line up with real work rather than invented exercises?
 4. Budget for a native-speaker recording session if the TTS bake-off fails on tones?
+
+## 11. Change log
+
+- **2026-12-08**: v2 built; v1 archived under `/archive/v1` (tag `v1-site`).
+- **2026-12-09**: renamed to *Design for the Agent Era* (new domain; old one 308-redirects).
+- **2026-12-09**: after planning next year's side projects: added *review depth by risk* to the agent checklist (`/toolkit#review-depth`); added *one Thai core, two products* (`/tracks#one-core`), which makes KhunSpeak an option for the week 25 ship; added *side projects as design katas* (`/tracks#katas`).

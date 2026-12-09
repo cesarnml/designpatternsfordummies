@@ -36,9 +36,10 @@
     <div class="title">On this page</div>
     <ol>
       <li><a href="#mediaclaw">MediaClaw (brownfield)</a></li>
-      <li><a href="#thai">The Thai app (greenfield)</a>: <a href="#ling">Ling</a> · <a href="#product">stance</a> · <a href="#tts">TTS</a> · <a href="#thai-domain">domain</a> · <a href="#thai-milestones">milestones</a></li>
+      <li><a href="#thai">The Thai app (greenfield)</a>: <a href="#ling">Ling</a> · <a href="#product">stance</a> · <a href="#tts">TTS</a> · <a href="#thai-domain">domain</a> · <a href="#thai-milestones">milestones</a> · <a href="#one-core">one core, two products</a></li>
       <li><a href="#archive">The archive: Codogotchi and Son of Anton</a></li>
       <li><a href="#capstone">Capstone (weeks 24–26)</a></li>
+      <li><a href="#katas">Side projects as design katas</a></li>
     </ol>
   </div>
 
@@ -167,6 +168,11 @@ struct AudioPronouncer: Pronouncer {
     <tr><td>20–23</td><td>Resilient audio downloads; privacy-respecting metrics; TestFlight beta; threat model; beta triage</td></tr>
     <tr><td>24–26</td><td>v1 design review doc; pricing ADR; App Store submission (or public TestFlight); product retro vs. the Ling teardown</td></tr>
   </table>
+  <div class="callout agent" id="one-core">
+    <div class="title">One Thai core, two possible products</div>
+    <p>Most of what weeks 4–19 build is product-agnostic: the tone engine, segmentation, the romanisation scheme, content ids. A second product now wants the same core: <strong>KhunSpeak</strong>, phonetic Thai subtitles for video (Thai speech → Thai text by a speech-recognition model → segmented, tone-marked romanisation). So keep the domain package a standalone Swift package with no app or UI imports, which the week 9 purity test already enforces, and treat the speech-recognition model as a vendor behind a port (week 11 volatility check: licence, size, accuracy on your own clips).</p>
+    <p>At week 24, decide on evidence which product ships at week 25: the lesson app, or a <strong>KhunSpeak MVP</strong> (a Mac app that turns a local video file into a phonetic subtitle file). The lesson app's main cost is authoring content; KhunSpeak's is recognition accuracy. Whichever ships second reuses the core, which is the test of whether the boundary was drawn in the right place.</p>
+  </div>
 
   <!-- ===================== ARCHIVE ===================== -->
   <h2 id="archive">3. The archive: Codogotchi and Son of Anton</h2>
@@ -212,6 +218,19 @@ struct AudioPronouncer: Pronouncer {
     <div class="title">What "done" looks like</div>
     <p>You can look at an agent's proposal and say, in shared vocabulary, what it costs, what it buys, and whether that's worth it now. You can say when complexity is premature and when it's overdue, and point at the evidence. You've shipped one product designed from scratch and restructured one that grew by use. And you have the paper trail (ledger, ADRs, field notes, rejections) to prove all of it to yourself.</p>
   </div>
+
+  <!-- ===================== KATAS ===================== -->
+  <h2 id="katas">5. Side projects as design katas</h2>
+  <p>The projects planned for after the course are each a clean test of one or two course ideas, and each invites one particular over-build. Before starting one, write its design note against this table. During the course, use them for the occasional Saturday field note: "if I built this, where would the week's concept show up?"</p>
+  <table>
+    <tr><th>Project</th><th>What it exercises</th><th>The over-build it invites</th><th>Weeks</th></tr>
+    <tr><td>Menu bar calendar (Mac, MIT)</td><td>Ports and adapters with a real second adapter (EventKit + a fake for tests); a pure astronomy core for sunrise, sunset and moon phase (functional core)</td><td>A weather-provider abstraction for two vendors before weather ships; a theme system</td><td>9, 11</td></tr>
+    <tr><td>Coding Stats v2</td><td>Pay now for data: it exists because WakaTime's free tier shows only 7 days, so every unpolled day is lost. Raw summaries stored, dashboards derived</td><td>A "works with any database" provider layer with one real implementation. If a seam is needed, it's on the data <em>sources</em>, where several are real</td><td>1, 14</td></tr>
+    <tr><td>Polymarket analytics + channel</td><td>Trade ingestion as a stream with idempotent consumers; wallet stats derived from an event log; backtests as deterministic batch jobs; a volatility check on the API and its terms</td><td>Real-time infrastructure and alerts before a backtest shows any signal</td><td>11, 14, 19</td></tr>
+    <tr><td>KhunSpeak</td><td>Reuse of the Thai domain core (<a href="#one-core">above</a>); the speech model as a vendor behind a port; batch (a file) before streaming (live video)</td><td>A live overlay for every platform before the local-file MVP proves the transliteration</td><td>9, 12, 19</td></tr>
+    <tr><td>Secondhand vendor catalog (Thailand)</td><td>Multi-tenant data model; listing freshness as a state machine (available → reserved → sold, with expiry); the cold-start problem</td><td>Payments, escrow and commission before one vendor uses it daily</td><td>10, 13, 17</td></tr>
+    <tr><td>Cat TV (iPad)</td><td>Beck's Explore stage: the cheapest experiment that answers the one question (does the cat care?)</td><td>A content library and settings before the engagement test</td><td>3</td></tr>
+  </table>
 
   <div class="page-nav">
     <a href="/reliability"><span class="dir">Previous</span><br><span class="label">← Phase 5 — Reliability</span></a>

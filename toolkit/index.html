@@ -177,6 +177,15 @@
     <li>How would we <em>know</em> this broke: metric, log, alert, or a user email?</li>
     <li>Can this ship dark, or behind a flag, or in parallel with the old path?</li>
   </ul>
+  <h3 id="review-depth">Review depth by risk</h3>
+  <p>The checklist reviews the <em>design</em>. Reading the diff line by line is a separate cost, and spending it everywhere doesn't pay when agents write most of the code. Set review depth by what a mistake would cost:</p>
+  <table>
+    <tr><th>Risk</th><th>Examples</th><th>Review</th></tr>
+    <tr><td><strong>High</strong>: a mistake is expensive, silent or irreversible</td><td>Payments and entitlements, auth and secrets, data migrations, deletes, public contracts and wire formats</td><td>Line by line, plus tests written or checked by you</td></tr>
+    <tr><td><strong>Normal</strong>: contained, well-specified features</td><td>A new route, a screen, a parser, a source adapter</td><td>Design checklist at the gates; exercise the feature and its edge cases; tests near-exhaustive at the boundary; skim the diff for shape (files touched, new abstractions)</td></tr>
+    <tr><td><strong>Low</strong>: easy to see and easy to undo</td><td>Copy, styling, logging, internal scripts</td><td>Use it and look at it</td></tr>
+  </table>
+  <p>Contained features are what make normal-risk review safe: if a feature can be tested almost exhaustively, the tests are the review. The edge cases only real data finds are usually cheap fixes afterwards. When a change touches a high-risk area, it gets high-risk review even if the rest of it is routine.</p>
 
   <h2 id="gates">6. Running labs through Son of Anton's gates</h2>
   <p>Son of Anton already encodes the right division of labour: <em>you approve the WHAT, you approve the HOW, you approve DONE.</em> The course plugs its tools into those three gates:</p>
